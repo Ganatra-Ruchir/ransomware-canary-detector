@@ -140,7 +140,10 @@ internal static class Program
         var own=passports.Items.Cast<Sentinel.Core.ProcessPassport>().Single(p=>p.Pid==Environment.ProcessId);
         passports.SelectedItem=own;
         Check(Named<Button>(window,"ProcessReviewButton").IsEnabled,"known process identity enables explicit review");
+        Check(own.Behavior is { Samples: > 0 } && Named<TextBlock>(window,"BehaviorDetails").Text.Contains("consecutive samples"),"current process session behavior visible");
         Capture(window,Path.Combine(output,"passports.png"));
+        Named<Button>(window,"ClearBehaviorButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(passports.Items.Cast<Sentinel.Core.ProcessPassport>().All(p=>p.Behavior is null),"clear behavior history UI action");
         passports.SelectedItem=null;
         Check(!Named<Button>(window,"ProcessReviewButton").IsEnabled,"clearing process selection disables review");
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Timeline"));

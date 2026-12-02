@@ -27,7 +27,7 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Internet | TCP endpoints/state and UDP bound endpoints, with Windows-reported owner PIDs (IPv4/IPv6); no UDP peer or traffic observation |
 | Storage | Fixed-drive space, bounded selected-folder metadata review and same-size candidates and explicitly selected SHA-256 comparison; no automatic cleanup |
 | File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
-| Passports | Process instances correlated by PID and start time across a bracketed TCP observation; executable identity not verified |
+| Passports | Process instances correlated by PID and start time across bracketed TCP and UDP observations; consecutive session sample count and observed peaks; explicitly selected disk executable evidence |
 | Timeline | Last 500 session snapshot, comparison and monitor transition records, clearable; detailed events remain in memory |
 | Device history | Last 120 aggregate snapshots, explicitly save to a new local JSON file and import; origin not authenticated |
 | Signature review | User-selected EXE/DLL, local Windows embedded Authenticode policy check; no live revocation or catalog coverage |
@@ -61,6 +61,10 @@ See [trust model](docs/THREAT-MODEL.md). Windows Defender should remain active. 
 ## Native UI verification
 
 Windows CI runs `dotnet run --project Sentinel.UiSmoke -c Release -- ui-captures`, opening the actual WPF window, checking tab layout at normal and minimum window sizes, exercising baseline and message controls, and producing PNG client-area captures. These captures are runtime evidence, not an independent accessibility or interactive usability audit. See the `sentinel-wpf-runtime-captures` workflow artifact.
+
+### Session behavior passports
+
+Each stable process instance can accumulate consecutive snapshot counts and sampled peak working-set memory, TCP endpoints and UDP binds. Unknown values stay unknown, partial network counts may be lower bounds, and missing or ambiguous process identities reset the sequence. Clear the history at any time; it is memory-only and not an app-wide identity or threat verdict.
 
 ### Process executable evidence
 

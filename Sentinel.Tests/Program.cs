@@ -487,6 +487,26 @@ if(OperatingSystem.IsWindows()) {
         "actual Windows UDP socket attributed to current process");
 } else Check(!UdpOwnerReader.Capture().Complete,"unsupported UDP native API explicitly unavailable");
 
+// Session process behavior: preserve unknowns and never conflate reused PIDs.
+var udpOwned = P(new UdpEndpoint("127.0.0.1:5353",42));
+var behaviorRow = PassportReader.Correlate(P(p1),ownerNet,P(p1),udpOwned).Single();
+Check(behaviorRow.StableIdentity && behaviorRow.ObservedUdpEndpoints==1,"stable process identity receives UDP bind attribution");
+Check(PassportReader.Correlate(P(p1),ownerNet,P(p2),udpOwned).Single().ObservedUdpEndpoints is null,"PID reuse cannot inherit UDP binds");
+Check(PassportReader.Correlate(P(p1),ownerNet,P(p1),P<UdpEndpoint>()).Single().ObservedUdpEndpoints==0,"complete empty UDP probe yields zero");
+Check(PassportReader.Correlate(P(p1),ownerNet,P(p1),P(new UdpEndpoint("unknown",null))).Single().ObservedUdpEndpoints is null,"unknown UDP owner cannot establish zero");
+Check(PassportReader.Correlate(P(p1),ownerNet,P(p1),new Probe<UdpEndpoint>(udpOwned.Items,"partial",false)).Single() is {ObservedUdpEndpoints:1} lowUdp && lowUdp.UdpEvidence.Contains("lower bound"),"partial UDP coverage preserves lower bound");
+var behaviorHistory = new BehaviorHistory();
+Check(behaviorHistory.Observe(new[]{behaviorRow}).Single().Behavior is {Samples:1,PeakMemoryBytes:100,PeakTcp:1,PeakUdp:1},"first stable observation establishes history");
+Check(behaviorHistory.Observe(new[]{behaviorRow with {MemoryBytes=300,ObservedTcpEndpoints=4,ObservedUdpEndpoints=null}}).Single().Behavior is {Samples:2,PeakMemoryBytes:300,PeakTcp:4,PeakUdp:1},"unknown current metric preserves historical observed maximum");
+Check(behaviorHistory.Observe(new[]{behaviorRow with {StartedAt=t.AddSeconds(1)}}).Single().Behavior is {Samples:1,PeakTcp:1},"reused PID starts separate history");
+Check(behaviorHistory.Observe(new[]{behaviorRow,behaviorRow}).All(p=>p.Behavior is null) && behaviorHistory.TrackedCount==0,"duplicate identity invalidates history");
+Check(behaviorHistory.Observe(new[]{behaviorRow}).Single().Behavior?.Samples==1,"ambiguity ends consecutive history");
+behaviorHistory.Observe(Array.Empty<ProcessPassport>());
+Check(behaviorHistory.Observe(new[]{behaviorRow}).Single().Behavior?.Samples==1,"observation gap ends consecutive history");
+behaviorHistory.Clear();
+Check(behaviorHistory.TrackedCount==0 && behaviorHistory.Observe(new[]{behaviorRow}).Single().Behavior?.Samples==1,"explicit clear resets observations");
+Check(behaviorHistory.Observe(Enumerable.Repeat(behaviorRow,BehaviorHistory.Limit+1).ToArray()).Count==BehaviorHistory.Limit && behaviorHistory.TrackedCount==0,"oversized sample input fails closed and stays bounded");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

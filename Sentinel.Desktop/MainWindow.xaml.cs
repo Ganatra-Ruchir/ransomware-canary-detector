@@ -11,6 +11,7 @@ public partial class MainWindow : Window
     private IReadOnlyList<SecurityProviderEvidence> securityEvidence = Array.Empty<SecurityProviderEvidence>();
     private CancellationTokenSource? storageCancellation;
     private readonly SessionTimeline timeline = new();
+    private readonly BehaviorHistory behavior = new();
     private void ClearTimeline(object sender, RoutedEventArgs e) { timeline.Clear(); RenderTimeline(); }
     private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; }
     public MainWindow()
@@ -49,7 +50,7 @@ public partial class MainWindow : Window
             SecurityGrid.ItemsSource = securityEvidence;
             timeline.Add(current, result);
             RenderTimeline();
-            PassportGrid.ItemsSource = result.Passports;
+            PassportGrid.ItemsSource = behavior.Observe(result.Passports ?? Array.Empty<ProcessPassport>());
             current = result;
             RenderReview();
             try { deviceHistory.Add(result); RenderHistory(); }
@@ -351,6 +352,13 @@ public partial class MainWindow : Window
         historyBusy = busy;
         HistorySave.IsEnabled = !busy; HistoryLoad.IsEnabled = !busy; HistoryClear.IsEnabled = !busy;
     }
+    private void ClearBehavior(object sender, RoutedEventArgs e)
+    {
+        behavior.Clear();
+        PassportGrid.ItemsSource = current?.Passports?.Select(p => p with { Behavior = null }).ToArray();
+        BehaviorDetails.Text = "Session behavior history cleared. Refresh to start a new observation.";
+    }
+    private static string ObservedPeak(long? value) => value?.ToString("N0") ?? "Unknown";
     private int processReviewGeneration;
     private bool processReviewBusy;
     private void ProcessSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -358,6 +366,14 @@ public partial class MainWindow : Window
         processReviewGeneration++;
         if (ProcessReviewButton is null) return;
         ProcessReviewButton.IsEnabled = !processReviewBusy && PassportGrid.SelectedItem is ProcessPassport { StartedAt: not null, Pid: > 0 };
+        if (BehaviorDetails is not null)
+        {
+            BehaviorDetails.Text = PassportGrid.SelectedItem is ProcessPassport selected
+                ? selected.Behavior is BehaviorSummary h
+                    ? $"{h.Samples:N0} consecutive samples · Peak observed memory {ObservedPeak(h.PeakMemoryBytes)} bytes · TCP {ObservedPeak(h.PeakTcp)} · UDP binds {ObservedPeak(h.PeakUdp)}. {selected.UdpEvidence}. Peaks may be lower bounds; session only."
+                    : $"No stable consecutive history. {selected.UdpEvidence}."
+                : "Select a process to review its consecutive observations.";
+        }
         ProcessReviewStatus.Text = "Select a process, then explicitly inspect its executable.";
         ProcessReviewPath.Text = ""; ProcessReviewHash.Text = ""; ProcessReviewTrust.Text = "";
     }

@@ -75,3 +75,7 @@ Select a process in Passports and explicitly approve inspection. Windows is quer
 See [release checklist](docs/RELEASE-READINESS.md) for verified scope and outstanding gates. This preview is not a production antivirus.
 
 Opt-in periodic snapshots run once per minute while the window is open. Stopping discards an in-flight periodic result; it is not background protection. The Windows core test suite includes a 60-second acquisition/watcher lifecycle soak with measured resource counts; this is not a long-duration stability claim.
+
+### Digital twin and review policy
+
+Compare the latest snapshot with a retained earlier observation in Timeline → Digital twin. Up to 12 detailed observations remain in session memory; clearing removes the comparison history, not previously exported aggregate history. Incomplete observations never imply an exact count change. Security Center state changes do not establish causation. Overview → Session review policy adjusts the periodic interval and storage advisory threshold with explicit approval and one-step undo. Applying a policy never starts monitoring or modifies Windows settings.

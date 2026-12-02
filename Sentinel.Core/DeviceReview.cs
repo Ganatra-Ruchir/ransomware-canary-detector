@@ -44,8 +44,9 @@ public sealed record ReviewAction(string Area, string Observation, string NextSt
 public static class DeviceReview
 {
     public static IReadOnlyList<ReviewAction> Build(Snapshot snapshot, IReadOnlyList<SecurityProviderEvidence> security,
-        bool canaryChanged, bool canaryUnavailable, FolderEvidence? folder)
+        bool canaryChanged, bool canaryUnavailable, FolderEvidence? folder, int lowStoragePercent = 10)
     {
+        if (lowStoragePercent is not (5 or 10 or 15 or 20)) throw new ArgumentOutOfRangeException(nameof(lowStoragePercent));
         var result = new List<ReviewAction>();
         foreach (var row in security.Take(8))
             if (row.State != "Good (reported)")
@@ -58,8 +59,8 @@ public static class DeviceReview
             result.Add(new("Folder", "Observation coverage incomplete or older events discarded", "Review retained events; absence of an event does not prove nothing changed."));
         foreach (var drive in snapshot.Drives.Items.Take(100))
             if (drive.TotalBytes > 0 && drive.FreeBytes >= 0 && drive.FreeBytes <= drive.TotalBytes &&
-                drive.FreeBytes / (double)drive.TotalBytes < 0.10)
-                result.Add(new("Storage", $"{drive.Name}: less than 10% available to this user", "Review large files and backups. Sentinel does not delete files."));
+                drive.FreeBytes / (double)drive.TotalBytes < lowStoragePercent / 100.0)
+                result.Add(new("Storage", $"{drive.Name}: less than {lowStoragePercent}% available to this user", "Review large files and backups. Sentinel does not delete files."));
         if (!snapshot.Applications.Complete || !snapshot.Processes.Complete || !snapshot.Connections.Complete || !snapshot.Drives.Complete || snapshot.Udp is { Complete: false })
             result.Add(new("Coverage", "One or more device probes are partial", "Refresh or review unavailable sources; no all-clear verdict."));
         return result;

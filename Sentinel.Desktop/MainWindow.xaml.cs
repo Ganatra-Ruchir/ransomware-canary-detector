@@ -252,7 +252,7 @@ public partial class MainWindow : Window
     }
     private readonly System.Windows.Threading.DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private CancellationTokenSource? updateConsent;
-    private bool updateBusy;
+    private CancellationTokenSource? checkingConsent;
     private async void ToggleUpdateChecks(object sender, RoutedEventArgs e)
     {
         if (UpdateOptIn.IsChecked == true)
@@ -270,20 +270,21 @@ public partial class MainWindow : Window
     }
     private async Task CheckUpdates()
     {
-        if (updateBusy || updateConsent is null) return;
-        var token = updateConsent.Token;
-        updateBusy = true;
+        var consent = updateConsent;
+        if (windowClosed || consent is null || ReferenceEquals(checkingConsent, consent)) return;
+        var token = consent.Token;
+        checkingConsent = consent;
         UpdateStatus.Text = "Checking official GitHub release metadata…";
         try
         {
             var version = typeof(MainWindow).Assembly.GetName().Version ?? new Version(0,1,0);
             var result = await UpdateDiscovery.CheckAsync(version, token);
-            if (!token.IsCancellationRequested)
+            if (!windowClosed && !token.IsCancellationRequested && ReferenceEquals(updateConsent, consent))
                 UpdateStatus.Text = result.AvailableVersion is null ? result.Status : $"{result.AvailableVersion}: {result.Status}";
         }
         finally
         {
-            updateBusy = false;
+            if (ReferenceEquals(checkingConsent, consent)) checkingConsent = null;
         }
     }
     private void OpenReleasePage(object sender, RoutedEventArgs e)

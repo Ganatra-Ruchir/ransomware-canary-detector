@@ -151,7 +151,17 @@
             <TabItem Header="Passports">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="8,8,8,12" Text="Process instances observed around the network snapshot. Counts are observed endpoints, not traffic volumes or verified executable identity."/>
-                    <DataGrid x:Name="PassportGrid" AutomationProperties.Name="Process instance evidence passports"><DataGrid.Columns>
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="8,10,8,0">
+                        <StackPanel>
+                            <Button x:Name="ProcessReviewButton" Content="Inspect selected executable" Click="InspectProcessExecutable" IsEnabled="False" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="ProcessReviewStatus" Text="Select a process, then explicitly inspect its executable." Margin="0,6,0,4" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ProcessReviewPath"/>
+                            <TextBlock x:Name="ProcessReviewHash"/>
+                            <TextBlock x:Name="ProcessReviewTrust"/>
+                            <TextBlock Text="Disk file evidence does not attest loaded memory or prove safety." Foreground="#53666F" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <DataGrid x:Name="PassportGrid" SelectionChanged="ProcessSelectionChanged" SelectionMode="Single" AutomationProperties.Name="Process instance evidence passports"><DataGrid.Columns>
                         <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="2*"/>
                         <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/>
                         <DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/>

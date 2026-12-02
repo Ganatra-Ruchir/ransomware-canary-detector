@@ -104,6 +104,10 @@ internal static class Program
         await Settle(window);
         Named<Button>(window,"TimelineClearButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<TextBlock>(window,"TimelineStatus").Text.StartsWith("0 records"),"clear timeline UI action");
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Updates"));
+        await Settle(window);
+        Check(Named<CheckBox>(window,"UpdateOptIn").IsChecked==false && Named<TextBlock>(window,"UpdateStatus").Text.Contains("off"),"update network requests opt-in by default");
+        Capture(window,Path.Combine(output,"updates.png"));
         Console.WriteLine("WPF smoke completed; screenshots are rendered client area, not an interactive desktop usability audit.");
     }
 

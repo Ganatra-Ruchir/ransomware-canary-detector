@@ -28,6 +28,7 @@
                     <StackPanel Margin="10">
                         <TextBlock Text="Understand your device" FontSize="25" FontWeight="SemiBold"/>
                         <TextBlock Text="See what is running, what is installed and what has changed. No protection claim is made by this snapshot." Margin="0,5,0,18" Foreground="#53666F"/>
+                        <StackPanel Margin="0,0,0,12"><CheckBox x:Name="PeriodicOptIn" Content="Refresh snapshots every minute while open" IsChecked="False" Click="TogglePeriodicSnapshots"/><TextBlock x:Name="PeriodicStatus" Text="Off · manual refresh only. No background service." Foreground="#53666F" Margin="0,4,0,0"/></StackPanel>
                         <UniformGrid Columns="2">
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Installed entries" Foreground="#53666F"/><TextBlock x:Name="AppsCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="AppsStatus" Text="Not collected"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Running processes" Foreground="#53666F"/><TextBlock x:Name="ProcessCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="ProcessStatus" Text="Not collected"/></StackPanel></Border>
@@ -251,7 +252,7 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="8,8,8,12">
                         <Button x:Name="TimelineClearButton" DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
-                        <StackPanel><TextBlock Text="Session observations" FontWeight="SemiBold"/><TextBlock x:Name="TimelineStatus" Text="No records yet"/></StackPanel>
+                        <StackPanel><TextBlock Text="Session snapshots and monitoring transitions" FontWeight="SemiBold"/><TextBlock x:Name="TimelineStatus" Text="No records yet"/></StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="TimelineGrid" AutomationProperties.Name="Session snapshot evidence timeline"><DataGrid.Columns>
                         <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding CapturedAt}" Width="2*"/>

@@ -27,6 +27,34 @@ Check(SnapshotDiff.ProcessChanges(P(p1), P<ProcessInfo>()).Single().Action == "N
 Check(SnapshotDiff.ProcessChanges(P<ProcessInfo>(), P(p1)).Single().Action == "Newly observed", "new process identity");
 Check(SnapshotDiff.ProcessChanges(P(p1), P(p2 with { StartedAt = null })).Single().Action == "Unknown", "unknown start time suppresses lifecycle inference");
 Check(SnapshotDiff.ProcessChanges(P(p1), new Probe<ProcessInfo>(Array.Empty<ProcessInfo>(), "partial", false)).Single().Action == "Unknown", "partial process probe suppresses lifecycle inference");
+// Native table fixture: one IPv4 established connection, port bytes in network order.
+var v4 = new byte[28];
+v4[0] = 1; v4[4] = 5;
+v4[8] = 127; v4[11] = 1; v4[12] = 0x1F; v4[13] = 0x90;
+v4[16] = 192; v4[17] = 0; v4[18] = 2; v4[19] = 1;
+v4[20] = 1; v4[21] = 0xBB; v4[24] = 42;
+var decoded4 = TcpOwnerReader.Parse(v4, false);
+Check(decoded4.Complete && decoded4.Items.Single() is { Local: "127.0.0.1:8080", Remote: "192.0.2.1:443", OwnerPid: 42, State: "Established" }, "IPv4 native row decoding");
+Check(!TcpOwnerReader.Parse(v4.AsSpan(0, 27), false).Complete, "truncated TCP table rejected");
+Check(!TcpOwnerReader.Parse(v4, false, 0).Complete && TcpOwnerReader.Parse(v4, false, 0).Items.Count == 0, "TCP display cap enforced");
+v4[4] = 2; v4[24] = 0;
+Check(TcpOwnerReader.Parse(v4, false).Items.Single() is { Remote: "Not applicable", OwnerPid: null, State: "Listen" }, "listener and unknown owner distinguished");
+var v6 = new byte[60]; v6[0] = 1; v6[19] = 1; v6[24] = 0x1F; v6[25] = 0x90;
+v6[43] = 1; v6[48] = 1; v6[49] = 0xBB; v6[52] = 5; v6[56] = 43;
+Check(TcpOwnerReader.Parse(v6, true).Items.Single() is { Local: "[::1]:8080", Remote: "[::1]:443", OwnerPid: 43 }, "IPv6 native row decoding");
+if (OperatingSystem.IsWindows()) {
+    var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+    listener.Start();
+    try {
+        using var client = new System.Net.Sockets.TcpClient();
+        client.Connect((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = listener.AcceptTcpClient();
+        var endpoint = client.Client.LocalEndPoint!.ToString();
+        var connections = TcpOwnerReader.Capture();
+        Check(connections.Items.Any(x => x.Local == endpoint && x.OwnerPid == (uint)Environment.ProcessId && x.State == "Established"), "Windows live loopback connection attributed to current PID");
+    } finally { listener.Stop(); }
+} else Check(!TcpOwnerReader.Capture().Complete, "unsupported owner table marked unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

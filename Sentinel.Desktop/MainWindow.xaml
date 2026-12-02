@@ -34,6 +34,25 @@
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Observed TCP connections" Foreground="#53666F"/><TextBlock x:Name="ConnectionCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionStatus" Text="Not collected"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Fixed drives" Foreground="#53666F"/><TextBlock x:Name="DriveCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="DriveStatus" Text="Not collected"/></StackPanel></Border>
                         </UniformGrid>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="Refresh review" Click="RefreshReview" HorizontalAlignment="Right"/>
+                                    <StackPanel><TextBlock Text="Review priorities" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ReviewSummary" Text="No snapshot yet" Foreground="#53666F"/></StackPanel>
+                                </DockPanel>
+                                <DataGrid x:Name="ReviewGrid" MaxHeight="230" MinHeight="85" AutomationProperties.Name="Evidence-led review items"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="Area" Binding="{Binding Area}" Width="*"/>
+                                    <DataGridTextColumn Header="Observation" Binding="{Binding Observation}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                                    <DataGridTextColumn Header="Next step" Binding="{Binding NextStep}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                                <TextBlock Text="Windows Security Center · reported provider status" FontWeight="SemiBold" Margin="0,16,0,8"/>
+                                <DataGrid x:Name="SecurityGrid" MaxHeight="230" AutomationProperties.Name="Windows Security Center provider status"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="Provider" Binding="{Binding Category}" Width="*"/>
+                                    <DataGridTextColumn Header="State" Binding="{Binding State}" Width="*"/>
+                                    <DataGridTextColumn Header="Evidence" Binding="{Binding Detail}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                            </StackPanel>
+                        </Border>
                         <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Session change history" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="BaselineStatus" Text="Save a baseline, then refresh to compare registry entries, process identities and drive free space." Margin="0,6,0,0"/><TextBlock Text="Session snapshots stay in memory. Aggregate counts can be explicitly saved from Timeline > Device history." Foreground="#53666F" Margin="0,8,0,0"/></StackPanel></Border>
                     </StackPanel>
                 </ScrollViewer>
@@ -41,7 +60,28 @@
             <TabItem Header="Applications"><DataGrid x:Name="AppsGrid" AutomationProperties.Name="Installed application registry entries"><DataGrid.Columns><DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/><DataGridTextColumn Header="Declared publisher (not verified)" Binding="{Binding Publisher}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
             <TabItem Header="Processes"><DataGrid x:Name="ProcessGrid" AutomationProperties.Name="Running processes"><DataGrid.Columns><DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/><DataGridTextColumn Header="Working set (bytes)" Binding="{Binding MemoryBytes, StringFormat=N0, TargetNullValue=Unknown}" Width="*"/><DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
             <TabItem Header="Internet"><DataGrid x:Name="NetworkGrid" AutomationProperties.Name="TCP endpoint snapshot with reported owner PID, application identity unverified"><DataGrid.Columns><DataGridTextColumn Header="Local endpoint" Binding="{Binding Local}" Width="2*"/><DataGridTextColumn Header="Remote endpoint" Binding="{Binding Remote}" Width="2*"/><DataGridTextColumn Header="TCP state" Binding="{Binding State}" Width="*"/><DataGridTextColumn Header="Owner PID" Binding="{Binding OwnerPid, TargetNullValue=Unknown}" Width="*"/></DataGrid.Columns></DataGrid></TabItem>
-            <TabItem Header="Storage"><DataGrid x:Name="DriveGrid" AutomationProperties.Name="Fixed drive storage"><DataGrid.Columns><DataGridTextColumn Header="Drive" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Capacity (bytes)" Binding="{Binding TotalBytes, StringFormat=N0}" Width="2*"/><DataGridTextColumn Header="Available (bytes)" Binding="{Binding FreeBytes, StringFormat=N0}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Storage"><TabControl x:Name="StorageViews" Padding="6"><TabItem Header="Drives"><DataGrid x:Name="DriveGrid" AutomationProperties.Name="Fixed drive storage"><DataGrid.Columns><DataGridTextColumn Header="Drive" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Capacity (bytes)" Binding="{Binding TotalBytes, StringFormat=N0}" Width="2*"/><DataGridTextColumn Header="Available (bytes)" Binding="{Binding FreeBytes, StringFormat=N0}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+                <TabItem Header="Folder review">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Large files and storage candidates" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Choose one local folder. Review up to 5,000 immediate entries, showing the largest 250 files. Equal file size is only a duplicate candidate, not proof. No contents read, subfolders scanned or files removed." Margin="0,6,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button x:Name="StorageInspect" Content="Choose folder" Click="InspectStorageFolder" Style="{StaticResource Primary}"/>
+                                <Button x:Name="StorageCancel" Content="Cancel" Click="CancelStorageFolder" IsEnabled="False"/>
+                                <Button Content="Clear" Click="ClearStorageReview"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="StorageAuditStatus" Text="No folder reviewed" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <DataGrid x:Name="StorageAuditGrid" AutomationProperties.Name="Selected folder file metadata"><DataGrid.Columns>
+                            <DataGridTextColumn Header="File name" Binding="{Binding Name}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                            <DataGridTextColumn Header="Bytes" Binding="{Binding Bytes, StringFormat=N0}" Width="*"/>
+                            <DataGridTextColumn Header="Modified (UTC)" Binding="{Binding ModifiedAt}" Width="2*"/>
+                            <DataGridTextColumn Header="Other same-size files" Binding="{Binding SameSizeCandidates}" Width="*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                </TabControl></TabItem>
             <TabItem Header="File review">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
@@ -225,7 +265,7 @@
             </TabItem>
             <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
         </TabControl>
-        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File and folder observations only by selection · No command lines, account access or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+        <TextBlock Grid.Row="3" Text="Local observations · Optional GitHub update check · No administrator access requested · No account access or traffic payloads" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
     </Grid>
     </Grid>
 </Window>

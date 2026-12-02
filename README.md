@@ -26,6 +26,7 @@ Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an 
 | Processes | Names, PIDs, working sets and start times where accessible |
 | Internet | TCP endpoints, state and Windows-reported owner PID (IPv4/IPv6); no verified executable identity |
 | Storage | Capacity and available space for ready fixed drives |
+| File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
 The UI does not request administrator access, store snapshots on disk or transmit telemetry. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.

@@ -14,17 +14,18 @@ public static class PassportReader
         var a = before.Items.ToLookup(p => p.Pid);
         var b = after.Items.ToLookup(p => p.Pid);
         var connections = network.Items.Where(c => c.OwnerPid.HasValue).ToLookup(c => c.OwnerPid!.Value);
+        var fullNetwork = network.Complete && network.Items.All(c => c.OwnerPid.HasValue);
         return after.Items.Select(p =>
         {
             var prior = a[p.Pid].Take(2).ToArray();
             bool stable = p.Pid > 0 && p.StartedAt.HasValue && prior.Length == 1 &&
                 b[p.Pid].Count() == 1 && prior[0].StartedAt == p.StartedAt &&
                 string.Equals(prior[0].Name, p.Name, StringComparison.Ordinal);
-            int? count = stable && network.Complete && network.Items.All(c => c.OwnerPid.HasValue)
-                ? connections[(uint)p.Pid].Count() : null;
+            var observed = stable ? connections[(uint)p.Pid].Count() : 0;
+            int? count = stable && (fullNetwork || observed > 0) ? observed : null;
             return new ProcessPassport(p.Pid, p.Name, p.StartedAt, p.MemoryBytes, count,
                 !stable ? "Identity not stable across observations" :
-                count.HasValue ? "Stable PID/start time; observed TCP endpoint count; executable unverified" :
+                count.HasValue ? (fullNetwork ? "Stable identity; observed TCP endpoints; executable unverified" : "Stable identity; lower bound of TCP endpoints; coverage incomplete") :
                 "Stable PID/start time; TCP coverage incomplete");
         }).ToArray();
     }

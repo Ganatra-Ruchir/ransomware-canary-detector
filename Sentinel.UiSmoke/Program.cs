@@ -1,0 +1,127 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Sentinel.Desktop;
+
+internal static class Program
+{
+    private static void Check(bool ok, string label)
+    {
+        if (!ok) throw new InvalidOperationException(label);
+        Console.WriteLine("PASS " + label);
+    }
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        if (args.Length != 1) return 2;
+        var output = Path.GetFullPath(args[0]);
+        Directory.CreateDirectory(output);
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var window = new MainWindow();
+        window.Loaded += async (_, _) =>
+        {
+            try
+            {
+                await Exercise(window, output);
+                window.Close();
+                app.Shutdown(0);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+                window.Close();
+                app.Shutdown(1);
+            }
+        };
+        return app.Run(window);
+    }
+
+    private static T Named<T>(Window window, string name) where T : FrameworkElement =>
+        window.FindName(name) as T ?? throw new InvalidOperationException("Missing control: " + name);
+
+    private static async Task Settle(Window window)
+    {
+        window.UpdateLayout();
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        await Task.Delay(80);
+        window.UpdateLayout();
+    }
+
+    private static async Task Exercise(MainWindow window, string output)
+    {
+        var status = Named<TextBlock>(window, "CaptureStatus");
+        var deadline = DateTime.UtcNow.AddSeconds(45);
+        while (!status.Text.StartsWith("Last snapshot:", StringComparison.Ordinal) && DateTime.UtcNow < deadline)
+        {
+            if (status.Text.StartsWith("Snapshot failed", StringComparison.Ordinal)) break;
+            await Task.Delay(100);
+        }
+        Check(status.Text.StartsWith("Last snapshot:", StringComparison.Ordinal), "actual window initial snapshot");
+        var baseline = Named<Button>(window, "BaselineButton");
+        Check(baseline.IsEnabled, "baseline control enabled after snapshot");
+        baseline.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<TextBlock>(window,"BaselineStatus").Text.Contains("Baseline saved"), "save baseline UI action");
+        var tabs = Named<TabControl>(window,"Pages");
+        Check(tabs.Items.Count >= 10, "native feature tabs exist");
+        foreach (var size in new[] { (1120d,780d), (800d,600d) })
+        {
+            window.Width = size.Item1; window.Height = size.Item2;
+            foreach (TabItem tab in tabs.Items)
+            {
+                tabs.SelectedItem = tab;
+                await Settle(window);
+                Check(tab.IsSelected && tab.Content is FrameworkElement content &&
+                    content.IsVisible && content.ActualWidth > 0 && content.ActualHeight > 0,
+                    "visible tab " + tab.Header + " at " + size.Item1);
+            }
+        }
+        window.Width=1120; window.Height=780;
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Overview"));
+        await Settle(window);
+        Capture(window,Path.Combine(output,"overview.png"));
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Messages"));
+        await Settle(window);
+        Named<TextBox>(window,"MessageText").Text="Urgent: send your password immediately. https://example.com";
+        Named<Button>(window,"MessageReviewButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<TextBlock>(window,"MessageStatus").Text.Contains("observations"),"message review UI action");
+        Check(Named<DataGrid>(window,"MessageFindings").Items.Count>=2,"message evidence rendered");
+        await Settle(window);
+        Capture(window,Path.Combine(output,"messages.png"));
+        Named<Button>(window,"MessageClearButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<TextBox>(window,"MessageText").Text.Length==0 && Named<DataGrid>(window,"MessageFindings").Items.Count==0,"clear message UI action");
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Folders"));
+        await Settle(window);
+        Check(Named<Button>(window,"FolderStart").IsEnabled && !Named<Button>(window,"FolderStop").IsEnabled,"folder monitoring opt-in by default");
+        Capture(window,Path.Combine(output,"folders.png"));
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Recovery"));
+        await Settle(window);
+        Capture(window,Path.Combine(output,"recovery.png"));
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Timeline"));
+        await Settle(window);
+        Named<Button>(window,"TimelineClearButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<TextBlock>(window,"TimelineStatus").Text.StartsWith("0 records"),"clear timeline UI action");
+        Console.WriteLine("WPF smoke completed; screenshots are rendered client area, not an interactive desktop usability audit.");
+    }
+
+    private static void Capture(Window window,string path)
+    {
+        var root=(FrameworkElement)window.Content;
+        var w=(int)Math.Ceiling(root.ActualWidth); var h=(int)Math.Ceiling(root.ActualHeight);
+        Check(w>100 && h>100,"capture has valid client dimensions");
+        var bitmap=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        var pixels=new byte[w*h*4];
+        bitmap.CopyPixels(pixels,w*4,0);
+        var first=BitConverter.ToUInt32(pixels,0);
+        Check(Enumerable.Range(0,w*h).Any(i=>BitConverter.ToUInt32(pixels,i*4)!=first),"rendered capture is not a uniform blank image");
+        var png=new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file=File.Create(path);
+        png.Save(file);
+        Console.WriteLine("CAPTURE "+Path.GetFileName(path));
+    }
+}

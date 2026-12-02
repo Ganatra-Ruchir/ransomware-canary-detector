@@ -5,9 +5,11 @@
         <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#22313A"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
         <Style TargetType="Button"><Setter Property="Padding" Value="16,10"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="MinHeight" Value="38"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#22313A"/><Setter Property="BorderBrush" Value="#CBD5D9"/><Setter Property="Cursor" Value="Hand"/></Style>
         <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#216B67"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#216B67"/></Style>
-        <Style TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E1E7E8"/><Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="RowHeight" Value="35"/><Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="AlternatingRowBackground" Value="#F6F8F8"/></Style>
+        <Style TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E1E7E8"/><Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="MinRowHeight" Value="35"/><Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="AlternatingRowBackground" Value="#F6F8F8"/></Style>
+        <Style x:Key="WrappedCell" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Padding" Value="5,4"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
         <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,12,12"/><Setter Property="BorderBrush" Value="#DCE3E5"/><Setter Property="BorderThickness" Value="1"/></Style>
     </Window.Resources>
+    <Grid Background="#F3F5F6">
     <Grid Margin="28,20">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,18">
@@ -92,14 +94,14 @@
                     </StackPanel>
                     <TextBox Grid.Row="1" x:Name="MessageText" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16384" VerticalScrollBarVisibility="Auto" Padding="10" AutomationProperties.Name="Message text for local review"/>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,8">
-                        <Button Content="Review text" Click="ReviewMessage" Style="{StaticResource Primary}"/>
-                        <Button Content="Clear text and findings" Click="ClearMessage"/>
+                        <Button x:Name="MessageReviewButton" Content="Review text" Click="ReviewMessage" Style="{StaticResource Primary}"/>
+                        <Button x:Name="MessageClearButton" Content="Clear text and findings" Click="ClearMessage"/>
                     </StackPanel>
                     <TextBlock Grid.Row="3" x:Name="MessageStatus" Text="No message reviewed" Margin="0,0,0,8"/>
                     <DataGrid Grid.Row="4" x:Name="MessageFindings" AutomationProperties.Name="Local message evidence"><DataGrid.Columns>
                         <DataGridTextColumn Header="Indicator" Binding="{Binding Indicator}" Width="2*"/>
-                        <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" Width="2*"/>
-                        <DataGridTextColumn Header="Advice" Binding="{Binding Advice}" Width="3*"/>
+                        <DataGridTextColumn Header="Evidence" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Evidence}" Width="2*"/>
+                        <DataGridTextColumn Header="Advice" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Advice}" Width="3*"/>
                     </DataGrid.Columns></DataGrid>
                 </Grid>
             </TabItem>
@@ -154,14 +156,14 @@
                         <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/>
                         <DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/>
                         <DataGridTextColumn Header="TCP observed" Binding="{Binding ObservedTcpEndpoints, TargetNullValue=Unknown}" Width="*"/>
-                        <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" Width="3*"/>
+                        <DataGridTextColumn Header="Evidence" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Evidence}" Width="3*"/>
                     </DataGrid.Columns></DataGrid>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Timeline">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="8,8,8,12">
-                        <Button DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
+                        <Button x:Name="TimelineClearButton" DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
                         <StackPanel><TextBlock Text="Session observations" FontWeight="SemiBold"/><TextBlock x:Name="TimelineStatus" Text="No records yet"/></StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="TimelineGrid" AutomationProperties.Name="Session snapshot evidence timeline"><DataGrid.Columns>
@@ -169,12 +171,13 @@
                         <DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/>
                         <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="2*"/>
                         <DataGridTextColumn Header="Subject" Binding="{Binding Name}" Width="2*"/>
-                        <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="3*"/>
+                        <DataGridTextColumn Header="Detail" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Detail}" Width="3*"/>
                     </DataGrid.Columns></DataGrid>
                 </DockPanel>
             </TabItem>
-            <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
         </TabControl>
         <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File and folder observations only by selection · No command lines, account access or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+    </Grid>
     </Grid>
 </Window>

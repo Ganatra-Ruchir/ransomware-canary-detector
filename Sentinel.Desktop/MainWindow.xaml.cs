@@ -16,7 +16,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); processReviewGeneration++; };
+        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); batchCancellation?.Cancel(); processReviewGeneration++; };
         canaryTimer.Tick += CheckCanary;
         updateTimer.Tick += async (_, _) => await CheckUpdates();
         Closed += (_, _) => { updateTimer.Stop(); updateConsent?.Cancel(); updateConsent?.Dispose(); updateConsent = null; };
@@ -419,5 +419,35 @@ public partial class MainWindow : Window
         StorageAuditGrid.ItemsSource = Array.Empty<StorageEntry>();
         StorageAuditStatus.Text = "No folder reviewed";
     }
+    private CancellationTokenSource? batchCancellation;
+    private async void CreateBatchCopy(object sender, RoutedEventArgs e)
+    {
+        if (batchCancellation is not null) return;
+        var source = new Microsoft.Win32.OpenFileDialog { Title = "Select up to 16 files for backup or restore", CheckFileExists = true, Multiselect = true };
+        if (source.ShowDialog(this) != true) return;
+        if (source.FileNames.Length > BatchRecovery.MaxFiles) { BatchStatus.Text = "Select at most 16 files."; return; }
+        var destination = new Microsoft.Win32.OpenFolderDialog { Title = "Choose an existing local destination folder", Multiselect = false };
+        if (destination.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this, $"Copy {source.FileNames.Length} selected files into {destination.FolderName}? Existing files will not be overwritten. Each file is limited to 64 MiB. Failed or cancelled runs retain previously created files.", "Confirm batch copy", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        using var cancel = new CancellationTokenSource();
+        batchCancellation = cancel;
+        BatchCopyButton.IsEnabled = false; BatchCancel.IsEnabled = true;
+        BatchGrid.ItemsSource = Array.Empty<BatchCopyRow>();
+        BatchStatus.Text = "Copying and verifying selected files…";
+        try
+        {
+            var result = await Task.Run(() => BatchRecovery.Create(source.FileNames,destination.FolderName,cancel.Token));
+            if (windowClosed) return;
+            BatchGrid.ItemsSource = result.Files;
+            BatchStatus.Text = $"{result.Status} · {result.Files.Count(x=>x.Verified)} of {source.FileNames.Length} verified";
+        }
+        catch (Exception) { if (!windowClosed) BatchStatus.Text = "Batch failed; review destination manually."; }
+        finally
+        {
+            batchCancellation = null;
+            if (!windowClosed) { BatchCopyButton.IsEnabled = true; BatchCancel.IsEnabled = false; }
+        }
+    }
+    private void CancelBatchCopy(object sender, RoutedEventArgs e) => batchCancellation?.Cancel();
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

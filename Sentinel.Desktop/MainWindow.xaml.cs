@@ -325,5 +325,41 @@ public partial class MainWindow : Window
         historyBusy = busy;
         HistorySave.IsEnabled = !busy; HistoryLoad.IsEnabled = !busy; HistoryClear.IsEnabled = !busy;
     }
+    private int processReviewGeneration;
+    private bool processReviewBusy;
+    private void ProcessSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        processReviewGeneration++;
+        if (ProcessReviewButton is null) return;
+        ProcessReviewButton.IsEnabled = !processReviewBusy && PassportGrid.SelectedItem is ProcessPassport { StartedAt: not null, Pid: > 0 };
+        ProcessReviewStatus.Text = "Select a process, then explicitly inspect its executable.";
+        ProcessReviewPath.Text = ""; ProcessReviewHash.Text = ""; ProcessReviewTrust.Text = "";
+    }
+    private async void InspectProcessExecutable(object sender, RoutedEventArgs e)
+    {
+        if (processReviewBusy || PassportGrid.SelectedItem is not ProcessPassport p || p.StartedAt is null) return;
+        if (MessageBox.Show(this, $"Inspect the executable path and local disk file for {p.Name} (PID {p.Pid})? Reads are limited to 64 MiB; no process memory or network data is accessed.", "Confirm executable review", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var generation = processReviewGeneration;
+        processReviewBusy = true; ProcessReviewButton.IsEnabled = false;
+        ProcessReviewStatus.Text = "Checking selected process identity and local disk file…";
+        ProcessReviewPath.Text = ""; ProcessReviewHash.Text = ""; ProcessReviewTrust.Text = "";
+        try
+        {
+            var result = await Task.Run(() => ProcessImageReview.Inspect(p.Pid, p.StartedAt));
+            if (generation != processReviewGeneration) return;
+            ProcessReviewStatus.Text = $"PID {p.Pid} · {result.Identity.Status}";
+            ProcessReviewPath.Text = result.Identity.ImagePath ?? "";
+            ProcessReviewHash.Text = result.Fingerprint is null ? "Disk fingerprint unavailable" :
+                result.Fingerprint.Success ? $"SHA-256: {result.Fingerprint.Sha256}" : result.Fingerprint.Status;
+            ProcessReviewTrust.Text = result.Signature is null ? "Disk signature not verified" :
+                $"{result.Signature.Status} · {result.Signature.Detail}";
+        }
+        catch (Exception) { if (generation == processReviewGeneration) ProcessReviewStatus.Text = "Executable review failed; identity unknown."; }
+        finally
+        {
+            processReviewBusy = false;
+            ProcessReviewButton.IsEnabled = PassportGrid.SelectedItem is ProcessPassport { StartedAt: not null, Pid: > 0 };
+        }
+    }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

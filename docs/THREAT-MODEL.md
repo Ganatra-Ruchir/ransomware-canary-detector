@@ -21,3 +21,6 @@ Distribution uses an unsigned, current-user Inno Setup package with an uninstall
 
 
 Aggregate history contains only UTC timestamps, counts and acquisition completeness flags, bounded to 120 rows and 128 KiB. Imports require exact versioned schema and are treated as unauthenticated evidence; they cannot trigger actions or alter the detailed snapshot baseline. Saves create a new selected local file, never overwrite, and may leave an incomplete new file on interruption. No automatic persistence. Imported history can be inaccurate; do not treat it as tamper evidence or verified device identity.
+
+
+Selected process executable review requires explicit approval and uses PROCESS_QUERY_LIMITED_INFORMATION, creation time and image path on the same handle. It never reads process memory, command lines or credentials. Bounded disk-file fingerprint and cached signature results are separate evidence and cannot attest loaded memory or exclude adversarial path races. No image path persistence or upload.

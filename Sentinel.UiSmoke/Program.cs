@@ -104,6 +104,18 @@ internal static class Program
         await Settle(window);
         Named<Button>(window,"TimelineClearButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<TextBlock>(window,"TimelineStatus").Text.StartsWith("0 records"),"clear timeline UI action");
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Passports"));
+        await Settle(window);
+        var passports=Named<DataGrid>(window,"PassportGrid");
+        Check(!Named<Button>(window,"ProcessReviewButton").IsEnabled,"process executable review requires selection");
+        var own=passports.Items.Cast<Sentinel.Core.ProcessPassport>().Single(p=>p.Pid==Environment.ProcessId);
+        passports.SelectedItem=own;
+        Check(Named<Button>(window,"ProcessReviewButton").IsEnabled,"known process identity enables explicit review");
+        Capture(window,Path.Combine(output,"passports.png"));
+        passports.SelectedItem=null;
+        Check(!Named<Button>(window,"ProcessReviewButton").IsEnabled,"clearing process selection disables review");
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Timeline"));
+        await Settle(window);
         var historyTabs = Named<TabControl>(window,"TimelineViews");
         historyTabs.SelectedIndex = 1;
         await Settle(window);

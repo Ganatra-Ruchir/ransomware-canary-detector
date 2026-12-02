@@ -61,3 +61,7 @@ See [trust model](docs/THREAT-MODEL.md). Windows Defender should remain active. 
 ## Native UI verification
 
 Windows CI runs `dotnet run --project Sentinel.UiSmoke -c Release -- ui-captures`, opening the actual WPF window, checking tab layout at normal and minimum window sizes, exercising baseline and message controls, and producing PNG client-area captures. These captures are runtime evidence, not an independent accessibility or interactive usability audit. See the `sentinel-wpf-runtime-captures` workflow artifact.
+
+### Process executable evidence
+
+Select a process in Passports and explicitly approve inspection. Windows is queried using limited process-query access and the creation timestamp must match the snapshot. The displayed path and bounded SHA-256 / cached signature checks describe the on-disk file, not the loaded process memory. Access-denied and stale identities remain unknown; no elevation, command-line inspection or memory reading. Paths are not exported in aggregate device history.

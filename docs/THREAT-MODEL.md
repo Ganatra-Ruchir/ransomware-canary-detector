@@ -9,3 +9,6 @@ Future privileged operations must be isolated in a least-privilege service with 
 The historical ZIP and old PRs are preserved but not trusted or executed. The older draft included optional shutdown and email credentials; neither is part of this desktop foundation.
 
 Message review accepts only explicitly pasted text, capped at 16,384 characters and 100 HTTP(S) links. It neither opens links nor connects to an account or reputation service. Results are local heuristics with false positives and negatives, not a trained model. URL evidence omits user information, paths and query strings. Hosts may still contain sensitive information. Clear text and findings after review; the operating system and managed memory are not a secure erasure mechanism.
+
+
+Verified backup/recovery is explicitly confirmed by the user and creates one new file on a local fixed drive (64 MiB cap), never overwriting an existing path. The source is read under a share-read lock and output bytes are verified with SHA-256. Interrupted copies can leave a new incomplete file; no automatic deletion is performed. This does not preserve all metadata, provide encryption or disaster recovery, or guarantee protection against an adversarial filesystem race. Use separate trusted backups.

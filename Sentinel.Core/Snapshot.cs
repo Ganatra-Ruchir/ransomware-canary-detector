@@ -11,7 +11,7 @@ public sealed record DriveInfoRow(string Name, long TotalBytes, long FreeBytes);
 public sealed record ConnectionInfo(string Local, string Remote, string State, uint? OwnerPid = null);
 public sealed record Probe<T>(IReadOnlyList<T> Items, string Status, bool Complete);
 public sealed record Snapshot(DateTimeOffset CapturedAt, Probe<ProcessInfo> Processes, Probe<ApplicationInfo> Applications,
-    Probe<DriveInfoRow> Drives, Probe<ConnectionInfo> Connections);
+    Probe<DriveInfoRow> Drives, Probe<ConnectionInfo> Connections, IReadOnlyList<ProcessPassport>? Passports = null);
 public sealed record Change(string Category, string Action, string Name, string Detail);
 
 public static class SnapshotReader
@@ -20,7 +20,13 @@ public static class SnapshotReader
     private static bool Expected(Exception e) => e is InvalidOperationException or System.ComponentModel.Win32Exception
         or UnauthorizedAccessException or System.Security.SecurityException or IOException or NotSupportedException;
     private static Probe<T> Unknown<T>() => new(Array.Empty<T>(), "Unavailable — access or platform limitation", false);
-    public static Snapshot Capture() => new(DateTimeOffset.UtcNow, Processes(), Applications(), Drives(), Connections());
+    public static Snapshot Capture()
+    {
+        var applications = Applications(); var drives = Drives();
+        var before = Processes(); var network = Connections(); var after = Processes();
+        return new(DateTimeOffset.UtcNow, after, applications, drives, network,
+            PassportReader.Correlate(before, network, after));
+    }
 
     public static Probe<ProcessInfo> Processes()
     {

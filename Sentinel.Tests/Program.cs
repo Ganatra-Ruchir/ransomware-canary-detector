@@ -409,6 +409,57 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(selectedRoot,true); }
 }
 
+var monitorTimeline=new SessionTimeline();
+var monitorNow=DateTimeOffset.UtcNow;
+Check(monitorTimeline.ObserveMonitor("Canary","Started",monitorNow),"monitor start recorded");
+Check(monitorTimeline.ObserveMonitor("Canary","Changed",monitorNow),"canary state transition recorded");
+Check(!monitorTimeline.ObserveMonitor("Canary","Changed",monitorNow),"repeated canary state not duplicated");
+Check(monitorTimeline.ObserveMonitor("Folder","Coverage incomplete",monitorNow),"folder coverage loss recorded separately");
+Check(monitorTimeline.Entries.Count==3 && monitorTimeline.Entries.All(x=>x.Name=="Selected scope"),"monitor timeline stores no selected paths");
+monitorTimeline.Clear();
+Check(monitorTimeline.ObserveMonitor("Folder","Coverage incomplete",monitorNow),"timeline clear resets transition deduplication");
+try { monitorTimeline.ObserveMonitor("Unknown","Started",monitorNow); throw new Exception("unknown source accepted"); }
+catch(ArgumentException) { Check(true,"unknown monitor source rejected"); }
+
+// Timed Windows acquisition and watcher lifecycle smoke; record actual resource deltas.
+if (OperatingSystem.IsWindows()) {
+    using var process=System.Diagnostics.Process.GetCurrentProcess();
+    var soakDir=Path.Combine(Path.GetTempPath(),"sentinel-soak-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(soakDir);
+    try {
+        for(int i=0;i<3;i++) { using var warmup=new FolderWatchSession(soakDir,new FolderPolicy(true,true)); _=SnapshotReader.Capture(); }
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); process.Refresh();
+        long initialPrivate=process.PrivateMemorySize64;
+        int initialHandles=process.HandleCount;
+        int peakHandles=initialHandles;
+        var soakClock=System.Diagnostics.Stopwatch.StartNew();
+        int cycles=0;
+        var soakHistory=new DeviceHistory();
+        var soakTimeline=new SessionTimeline();
+        Snapshot? previousSoak=null;
+        while(soakClock.Elapsed < TimeSpan.FromSeconds(60)) {
+            using (var watcher=new FolderWatchSession(soakDir,new FolderPolicy(true,true))) {
+                string fixture=Path.Combine(soakDir,"fixture.txt");
+                File.WriteAllText(fixture,cycles.ToString());
+                if(!System.Threading.SpinWait.SpinUntil(()=>watcher.Snapshot().Events.Count>0,5000))
+                    throw new Exception("No real watcher event during soak");
+                var next=SnapshotReader.Capture();
+                soakHistory.Add(next); soakTimeline.Add(previousSoak,next); previousSoak=next;
+                File.Delete(fixture);
+                if(watcher.Snapshot().Events.Count>FolderWatchSession.Limit) throw new Exception("Unbounded watcher");
+            }
+            cycles++;
+            process.Refresh(); peakHandles=Math.Max(peakHandles,process.HandleCount);
+            System.Threading.Thread.Sleep(250);
+        }
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); process.Refresh();
+        Check(cycles>=10 && soakHistory.Points.Count<=DeviceHistory.Limit && soakTimeline.Entries.Count<=SessionTimeline.Limit,"60-second real Windows acquisition and watcher lifecycle soak");
+        // Broad regression guard, not proof of leak freedom; excludes small runtime/cache variation.
+        Check(process.HandleCount-initialHandles<256,"no gross retained handle growth in short soak");
+        Console.WriteLine($"MEASURE Windows soak: cycles={cycles}; seconds={soakClock.Elapsed.TotalSeconds:F1}; handles before={initialHandles}, peak={peakHandles}, after={process.HandleCount}; private bytes before={initialPrivate}, after={process.PrivateMemorySize64}. Short CI soak only, not production profiling.");
+    } finally { Directory.Delete(soakDir,true); }
+}
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

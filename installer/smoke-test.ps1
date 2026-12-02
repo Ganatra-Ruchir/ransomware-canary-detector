@@ -35,6 +35,7 @@ if (!$uninstall) { throw 'Uninstaller missing' }
 Run-Checked $uninstall.FullName @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
 if ((Test-Path $exe) -or (Test-Path $desktop) -or (Test-Path $start) -or (Test-Path $key)) { throw 'Uninstall did not remove tracked installation' }
 if (!(Test-Path $marker) -or (Get-Content -LiteralPath $marker -Raw).Trim() -ne 'preserve me') { throw 'Uninstall removed unrelated file' }
-Remove-Item -LiteralPath $marker
-if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir }
 Write-Output 'PASS reinstall and uninstall preserve unrelated user file'
+# The disposable runner owns this unique temporary directory. Leave the marker and
+# directory for runner cleanup rather than deleting anything the uninstaller preserved.
+

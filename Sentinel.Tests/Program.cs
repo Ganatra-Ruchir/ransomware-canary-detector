@@ -335,6 +335,32 @@ Check(stressTimeline.Entries.Count<=SessionTimeline.Limit && stressHistory.Point
     "30 repeated real acquisitions retain bounded history and timeline");
 Console.WriteLine($"MEASURE 30 real snapshot acquisitions: {stressClock.Elapsed.TotalSeconds:F2}s on this runner; not a long-duration stability or memory leak test.");
 
+if (OperatingSystem.IsWindows()) {
+    var batchRoot=Path.Combine(Path.GetTempPath(),"sentinel-batch-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(batchRoot);
+    try {
+        var aDir=Directory.CreateDirectory(Path.Combine(batchRoot,"a")).FullName;
+        var bDir=Directory.CreateDirectory(Path.Combine(batchRoot,"b")).FullName;
+        var target=Directory.CreateDirectory(Path.Combine(batchRoot,"target")).FullName;
+        var a=Path.Combine(aDir,"a.txt"); var b=Path.Combine(bDir,"b.txt");
+        File.WriteAllText(a,"one"); File.WriteAllText(b,"two");
+        var copied=BatchRecovery.Create(new[]{a,b},target);
+        Check(copied.Files.Count==2 && copied.Files.All(x=>x.Verified),"actual batch copy verifies two files");
+        Check(File.ReadAllText(Path.Combine(target,"a.txt"))=="one" && File.ReadAllText(Path.Combine(target,"b.txt"))=="two","batch contents match");
+        Check(BatchRecovery.Create(new[]{a,b},target).Files.Count==0,"batch preflight refuses existing destinations");
+        var other=Path.Combine(bDir,"a.txt"); File.WriteAllText(other,"other");
+        var fresh=Directory.CreateDirectory(Path.Combine(batchRoot,"fresh")).FullName;
+        Check(BatchRecovery.Create(new[]{a,other},fresh).Files.Count==0 && !Directory.EnumerateFileSystemEntries(fresh).Any(),"batch duplicate filenames refused before writes");
+        using var canceledBatch=new CancellationTokenSource(); canceledBatch.Cancel();
+        Check(BatchRecovery.Create(new[]{a,b},fresh,canceledBatch.Token).Files.Count==0 && !Directory.EnumerateFileSystemEntries(fresh).Any(),"cancelled batch makes no copies");
+        Check(BatchRecovery.Create(Enumerable.Repeat(a,17).ToArray(),fresh).Files.Count==0,"batch file count cap");
+        var missing=Path.Combine(bDir,"missing.txt");
+        var partialBatch=BatchRecovery.Create(new[]{a,missing,b},fresh);
+        Check(partialBatch.Files.Count==2 && partialBatch.Files[0].Verified && !partialBatch.Files[1].Verified &&
+            File.Exists(Path.Combine(fresh,"a.txt")) && !File.Exists(Path.Combine(fresh,"b.txt")),"batch failure stops and preserves previous successful copy");
+    } finally { Directory.Delete(batchRoot,true); }
+} else Check(BatchRecovery.Create(new[]{"example.txt"},".").Files.Count==0,"batch unsupported platform unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

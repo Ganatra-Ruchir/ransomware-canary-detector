@@ -82,7 +82,15 @@ internal static class Program
         window.Width=1120; window.Height=780;
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Overview"));
         await Settle(window);
+        Check(Named<DataGrid>(window,"SecurityGrid").Items.Count==4,"Windows security provider rows rendered");
+        Check(Named<TextBlock>(window,"ReviewSummary").Text.Contains("not a safety verdict"),"review panel discloses limits");
         Capture(window,Path.Combine(output,"overview.png"));
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Storage"));
+        await Settle(window);
+        Named<TabControl>(window,"StorageViews").SelectedIndex=1;
+        await Settle(window);
+        Check(Named<Button>(window,"StorageInspect").IsEnabled && !Named<Button>(window,"StorageCancel").IsEnabled,"storage scan starts only on selection");
+        Capture(window,Path.Combine(output,"storage-review.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Messages"));
         await Settle(window);
         Named<TextBox>(window,"MessageText").Text="Urgent: send your password immediately. https://example.com";

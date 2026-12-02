@@ -269,6 +269,43 @@ if (OperatingSystem.IsWindows()) {
     Check(evidence.Fingerprint!.Sha256==FileIntegrity.ReviewSelectedFile(Environment.ProcessPath!).Sha256,"process file fingerprint matches direct review");
 } else Check(ProcessImageReview.Resolve(Environment.ProcessId,DateTimeOffset.UtcNow).ImagePath is null,"unsupported process image API unavailable");
 
+Check(WindowsSecurityStatus.Interpret("Antivirus",0,0).State=="Good (reported)","WSC good status reported, not independent verdict");
+Check(WindowsSecurityStatus.Interpret("Antivirus",1,2).State=="Unavailable","WSC stopped service not misreported as poor");
+Check(WindowsSecurityStatus.Interpret("Firewall",0,2).State=="Needs attention","WSC poor status correctly mapped");
+Check(WindowsSecurityStatus.Interpret("Firewall",0,3).State=="Snoozed","WSC snoozed status mapped");
+Check(WindowsSecurityStatus.Interpret("Firewall",0,99).State=="Unknown","WSC unrecognized status unknown");
+var securityRows=WindowsSecurityStatus.Capture();
+Check(securityRows.Count==4 && securityRows.Select(x=>x.Category).Distinct().Count()==4,"four actual security category probes");
+if (!OperatingSystem.IsWindows()) Check(securityRows.All(x=>x.State=="Unavailable"),"unsupported WSC marked unavailable");
+var reviewActions=DeviceReview.Build(S(partial,P(d with { FreeBytes=50 })),
+    new[] { WindowsSecurityStatus.Interpret("Antivirus",0,2) },true,true,new FolderEvidence(Array.Empty<FolderEvent>(),1,true,true));
+Check(reviewActions.Any(x=>x.Area=="Storage") && reviewActions.Any(x=>x.Area=="Coverage") &&
+    reviewActions.Any(x=>x.Area=="Canary") && reviewActions.Any(x=>x.Area=="Folder") &&
+    reviewActions.Any(x=>x.Area=="Antivirus"),"review preserves distinct actionable evidence");
+Check(DeviceReview.Build(before,new[]{WindowsSecurityStatus.Interpret("Antivirus",0,0)},false,false,null).Count==0,"ordinary snapshot produces no unsupported threat verdict");
+if (OperatingSystem.IsWindows()) {
+    var folder=Path.Combine(Path.GetTempPath(),"sentinel-storage-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(folder);
+    try {
+        File.WriteAllBytes(Path.Combine(folder,"a.bin"),new byte[100]);
+        File.WriteAllBytes(Path.Combine(folder,"b.bin"),Enumerable.Repeat((byte)1,100).ToArray());
+        File.WriteAllBytes(Path.Combine(folder,"small.bin"),new byte[10]);
+        Directory.CreateDirectory(Path.Combine(folder,"nested"));
+        File.WriteAllBytes(Path.Combine(folder,"nested","large.bin"),new byte[1000]);
+        var audit=StorageAudit.Inspect(folder);
+        Check(audit.Complete && audit.FilesObserved==3 && audit.ObservedBytes==210 && audit.Skipped==1,"real scoped metadata excludes subfolders");
+        Check(audit.Entries[0].Bytes==100 && audit.Entries.Take(2).All(x=>x.SameSizeCandidates==1) &&
+            audit.Entries.Last().SameSizeCandidates==0,"largest-first metadata and same-size candidates");
+        Check(File.ReadAllBytes(Path.Combine(folder,"b.bin")).All(x=>x==1),"storage inspection changes no content");
+        using var canceled=new CancellationTokenSource(); canceled.Cancel();
+        Check(!StorageAudit.Inspect(folder,canceled.Token).Complete,"cancelled storage scan not a complete result");
+        Check(!StorageAudit.Inspect(Path.GetPathRoot(folder)!).Complete,"drive root refused");
+        Check(!StorageAudit.Inspect(Path.Combine(folder,"missing")).Complete,"missing folder refused");
+        for (int i=0;i<260;i++) File.WriteAllText(Path.Combine(folder,$"fixture-{i}.txt"),"x");
+        Check(StorageAudit.Inspect(folder).Entries.Count==StorageAudit.DisplayLimit,"storage result display cap");
+    } finally { Directory.Delete(folder,true); }
+} else Check(!StorageAudit.Inspect(".").Complete,"unsupported storage API unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

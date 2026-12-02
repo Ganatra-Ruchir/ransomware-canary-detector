@@ -42,8 +42,9 @@ public static class FileIntegrity
             : "Does not match supplied fingerprint";
     }
 
-    public static FileFingerprint ReviewSelectedFile(string path)
+    public static FileFingerprint ReviewSelectedFile(string path, long limit = MaxBytes)
     {
+        if (limit < 0 || limit > MaxBytes) throw new ArgumentOutOfRangeException(nameof(limit));
         if (!OperatingSystem.IsWindows()) return Unknown("Windows file review unavailable");
         try
         {
@@ -62,12 +63,12 @@ public static class FileIntegrity
                 return Unknown("File unavailable or unsupported");
             for (var parent = file.Directory; parent is not null; parent = parent.Parent)
                 if ((parent.Attributes & excluded) != 0) return Unknown("Linked or offline path is unsupported");
-            if (file.Length > MaxBytes) return Unknown("File exceeds 64 MiB review limit");
+            if (file.Length > limit) return Unknown("File exceeds review limit");
             var beforeLength = file.Length;
             var beforeWrite = file.LastWriteTimeUtc;
             using var stream = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024,
                 FileOptions.SequentialScan);
-            var result = HashStream(stream);
+            var result = HashStream(stream, limit);
             file.Refresh();
             if (!file.Exists || (file.Attributes & excluded) != 0 || file.Length != beforeLength ||
                 file.LastWriteTimeUtc != beforeWrite || (result.Success && result.Bytes != beforeLength))

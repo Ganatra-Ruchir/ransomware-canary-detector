@@ -9,7 +9,12 @@ public partial class MainWindow : Window
     private readonly SessionTimeline timeline = new();
     private void ClearTimeline(object sender, RoutedEventArgs e) { timeline.Clear(); RenderTimeline(); }
     private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; }
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        canaryTimer.Tick += CheckCanary;
+        Closed += (_, _) => { canaryTimer.Stop(); canaryGeneration++; canary = null; canaryPath = null; };
+    }
     private async void OnLoaded(object sender, RoutedEventArgs e) => await Capture();
     private async void Refresh(object sender, RoutedEventArgs e) => await Capture();
     private void SaveBaseline(object sender, RoutedEventArgs e)
@@ -80,6 +85,58 @@ public partial class MainWindow : Window
     private void CompareFile(object sender, RoutedEventArgs e)
     {
         HashComparison.Text = FileIntegrity.Compare(reviewedHash, ExpectedHash.Text.Trim());
+    }
+    private readonly System.Windows.Threading.DispatcherTimer canaryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private CanarySession? canary;
+    private string? canaryPath;
+    private bool canaryBusy;
+    private int canaryGeneration;
+    private async void StartCanary(object sender, RoutedEventArgs e)
+    {
+        if (canaryBusy || canary is not null) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose an existing non-sensitive test file (up to 1 MiB)", CheckFileExists = true, Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this, "Sentinel will read this selected file every five seconds while this window remains open. Choose a disposable test file. No file is changed or blocked. Start monitoring?", "Confirm canary scope", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        canaryBusy = true; CanaryStart.IsEnabled = false;
+        CanaryStatus.Text = "Capturing baseline…";
+        try
+        {
+            var path = dialog.FileName;
+            var result = await Task.Run(() => FileIntegrity.ReviewSelectedFile(path, CanarySession.MaxBytes));
+            if (!result.Success) { CanaryStatus.Text = result.Status; return; }
+            canary = new CanarySession(result); canaryPath = path;
+            CanaryFile.Text = System.IO.Path.GetFileName(path);
+            CanaryStatus.Text = "Monitoring · baseline captured";
+            CanaryAlert.Text = "No difference observed yet";
+            CanaryStop.IsEnabled = true;
+            canaryTimer.Start();
+        }
+        catch (Exception) { CanaryStatus.Text = "Cannot establish baseline."; }
+        finally { canaryBusy = false; CanaryStart.IsEnabled = canary is null; }
+    }
+    private async void CheckCanary(object? sender, EventArgs e)
+    {
+        if (canaryBusy || canary is null || canaryPath is null) return;
+        canaryBusy = true;
+        var generation = canaryGeneration; var session = canary; var path = canaryPath;
+        try
+        {
+            var result = await Task.Run(() => FileIntegrity.ReviewSelectedFile(path, CanarySession.MaxBytes));
+            if (generation != canaryGeneration) return;
+            var observed = session.Observe(result, DateTimeOffset.UtcNow);
+            CanaryStatus.Text = $"{observed.At:HH:mm:ss} UTC · {observed.State} · {observed.Detail}";
+            if (session.ChangedObserved) CanaryAlert.Text = "Change observed — review this test file. Not a ransomware verdict.";
+            else if (observed.State == "Unavailable") CanaryAlert.Text = "Coverage unavailable — no integrity conclusion.";
+            else CanaryAlert.Text = "No difference observed yet";
+        }
+        catch (Exception) { if (generation == canaryGeneration) CanaryStatus.Text = "Check failed; integrity unknown."; }
+        finally { canaryBusy = false; CanaryStart.IsEnabled = canary is null; }
+    }
+    private void StopCanary(object sender, RoutedEventArgs e)
+    {
+        canaryTimer.Stop(); canaryGeneration++; canary = null; canaryPath = null;
+        CanaryFile.Text = "No active file"; CanaryStatus.Text = "Monitoring stopped";
+        CanaryStop.IsEnabled = false; CanaryStart.IsEnabled = !canaryBusy;
     }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

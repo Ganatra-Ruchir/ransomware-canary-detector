@@ -86,6 +86,7 @@ internal static class Program
         Check(Named<TextBlock>(window,"ReviewSummary").Text.Contains("not a safety verdict"),"review panel discloses limits");
         var periodic=Named<CheckBox>(window,"PeriodicOptIn");
         Check(periodic.IsChecked==false,"periodic observation opt-in by default");
+        Check(!Named<Button>(window,"PolicyUndo").IsEnabled && Named<TextBlock>(window,"PolicyStatus").Text.Contains("10%"),"review policy starts with default threshold and no undo");
         periodic.IsChecked=true; periodic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<TextBlock>(window,"PeriodicStatus").Text.StartsWith("On"),"periodic observation explicitly enabled");
         periodic.IsChecked=false; periodic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -153,6 +154,11 @@ internal static class Program
         await Settle(window);
         Check(Named<DataGrid>(window,"HistoryGrid").Items.Count>=1,"aggregate history populated from actual snapshot");
         Capture(window,Path.Combine(output,"history.png"));
+        var refresh=Named<Button>(window,"RefreshButton");
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var refreshDeadline=DateTime.UtcNow.AddSeconds(45);
+        while (!refresh.IsEnabled && DateTime.UtcNow<refreshDeadline) await Task.Delay(100);
+        Check(refresh.IsEnabled && status.Text.StartsWith("Last snapshot:",StringComparison.Ordinal),"second actual snapshot completed");
         historyTabs.SelectedIndex=2;
         await Settle(window);
         Check(Named<ComboBox>(window,"TwinEarlier").Items.Count>=1 && Named<DataGrid>(window,"TwinGrid").Items.Count>=9,"actual device snapshot comparison rendered");

@@ -34,3 +34,5 @@ Selected-file comparison reads at most 16 files of 16 MiB each after confirmatio
 UDP snapshot acquisition uses bounded native owner-PID tables for IPv4 and IPv6. It reports local bound endpoints and reported binding process IDs only; it does not observe UDP peers, traffic, payloads, or establish executable identity. Missing owners and partial acquisition are explicit. UDP is not added to the existing aggregate TCP history count.
 
 The detailed digital twin retains at most 12 bounded snapshots in process memory; these may contain process names and network endpoints. Clear the retained comparison history or close the window; this is not secure erasure and does not erase other views or exported files. The reversible session review policy changes only Sentinel's observation cadence and advisory threshold; it never changes Windows security settings or opts in to collection.
+
+Incident context uses only retained session timeline entries, caps output at 50, and discloses discarded evidence. It does not infer filesystem authorship from process or network observations, or perform remediation.

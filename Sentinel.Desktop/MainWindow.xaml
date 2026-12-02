@@ -339,6 +339,21 @@
                         </DataGrid.Columns></DataGrid>
                     </DockPanel>
                 </TabItem>
+                <TabItem Header="Incident context">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Review monitoring incidents" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Selected-file changes and coverage warnings with nearby snapshot context. Timing alone cannot identify a responsible process. No automatic actions." TextWrapping="Wrap" Margin="0,6,0,8"/>
+                            <TextBlock x:Name="IncidentStatus" Text="No retained incident observations." TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <DataGrid x:Name="IncidentGrid" AutomationProperties.Name="Incident observation context"><DataGrid.Columns>
+                            <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding ObservedAt}" Width="2*"/>
+                            <DataGridTextColumn Header="Trigger" Binding="{Binding Trigger}" Width="2*"/>
+                            <DataGridTextColumn Header="Nearby evidence" Binding="{Binding Context}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                            <DataGridTextColumn Header="Review guidance" Binding="{Binding Guidance}" ElementStyle="{StaticResource WrappedCell}" Width="4*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
                 </TabControl>
             </TabItem>
             <TabItem Header="Updates">

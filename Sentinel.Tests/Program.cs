@@ -514,4 +514,15 @@ Check(live.Passports?.Any(x=>x.Pid==Environment.ProcessId)==true,"current proces
 if (!OperatingSystem.IsWindows()) Check(!live.Applications.Complete, "unsupported Windows registry marked unknown");
 BackupManifestTests.Run(Check);
 TwinPolicyTests.Run(Check);
+var incidentTime=DateTimeOffset.UtcNow;
+var incidentRows=new[]{new TimelineEntry(incidentTime.AddMinutes(3),"Snapshot","Observed","Device","fixture"),
+    new TimelineEntry(incidentTime.AddMinutes(1),"Folder","Coverage incomplete","Selected scope","fixture"),
+    new TimelineEntry(incidentTime,"Canary","Changed","Selected scope","fixture"),
+    new TimelineEntry(incidentTime.AddMinutes(-2),"Snapshot","Observed","Device","fixture")};
+var incidentContext=IncidentContext.Build(incidentRows,1);
+var changedIncident=incidentContext.Single(x=>x.Trigger=="Canary: Changed");
+Check(changedIncident.Context.Contains("1 snapshot observations; 1 other coverage warnings") && changedIncident.Context.Contains("Older evidence omitted"),"incident context uses bounded time window and discloses loss");
+Check(changedIncident.Guidance.Contains("does not establish cause") && changedIncident.Guidance.Contains("does not establish ransomware"),"incident context does not claim attribution");
+Check(IncidentContext.Build(Array.Empty<TimelineEntry>(),0).Count==0,"empty incident history");
+Check(IncidentContext.Build(Enumerable.Repeat(incidentRows[2],500).ToArray(),0).Count==50,"incident output bounded");
 Console.WriteLine("All Sentinel checks completed. This is not a malware benchmark.");

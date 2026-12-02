@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly DeviceTwin twin = new();
     private readonly ReviewPolicySession reviewPolicy = new();
     private void ClearTimeline(object sender, RoutedEventArgs e) { timeline.Clear(); RenderTimeline(); }
-    private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; }
+    private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; var incidents=IncidentContext.Build(timeline.Entries,timeline.Discarded); IncidentGrid.ItemsSource=incidents; IncidentStatus.Text=$"{incidents.Count} retained incident observations (maximum 50) · not a threat verdict"; }
     public MainWindow()
     {
         InitializeComponent();

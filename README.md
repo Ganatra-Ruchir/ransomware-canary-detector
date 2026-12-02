@@ -31,6 +31,7 @@ Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an 
 | Timeline | Last 500 session snapshot and comparison records, clearable; no disk persistence |
 | Signature review | User-selected EXE/DLL, local Windows embedded Authenticode policy check; no live revocation or catalog coverage |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
+| Message review | Local user-pasted text, explainable credential/payment/pressure and link indicators; no email account access, network lookup or trained classifier |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
 The UI does not request administrator access, store snapshots on disk or transmit telemetry. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.

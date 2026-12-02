@@ -24,5 +24,18 @@ internal static class SignedUpdateTests
         if(verified is null) return;
         foreach(var invalid in new[]{new byte[]{1,2,3,5},new byte[]{1,2,3},new byte[]{1,2,3,4,5}})
             check(!SignedUpdate.MatchesPackageAsync(verified,new MemoryStream(invalid)).GetAwaiter().GetResult(),"changed or wrong length package rejected");
+        var recovery=Manifest("1.0.0");
+        check(SignedUpdate.VerifyRollbackReference(recovery,Sign(recovery),pub,installed)?.Version==installed,"exact installed recovery version authenticated");
+        foreach(var invalid in new[]{Manifest("0.9.0"),Manifest("1.1.0")})
+            check(SignedUpdate.VerifyRollbackReference(invalid,Sign(invalid),pub,installed) is null,"wrong recovery version refused");
+        UpdatePreparationResult Prepare(byte[] prior,byte[] priorBytes,byte[] nextBytes,CancellationToken token=default) =>
+            UpdatePreparation.CheckAsync(m,sig,new MemoryStream(nextBytes),prior,Sign(prior),
+                new MemoryStream(priorBytes),pub,installed,token).GetAwaiter().GetResult();
+        var prepared=Prepare(recovery,bytes,bytes);
+        check(prepared.BothMatched && prepared.Candidate==new Version(1,1,0) && prepared.Recovery==installed,"candidate and exact recovery both match before planning");
+        check(!Prepare(Manifest("0.9.0"),bytes,bytes).BothMatched,"arbitrary downgrade is not recovery");
+        check(!Prepare(recovery,new byte[]{1,2,3,5},bytes).BothMatched,"tampered recovery package blocks preflight");
+        check(!Prepare(recovery,bytes,new byte[]{1,2,3,5}).BothMatched,"tampered update blocks preflight");
+        check(!Prepare(recovery,bytes,bytes,new CancellationToken(true)).BothMatched,"cancelled preparation returns no authorization");
     }
 }

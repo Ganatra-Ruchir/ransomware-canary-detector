@@ -136,6 +136,18 @@ if (OperatingSystem.IsWindows()) {
     } finally { if(File.Exists(temp)) File.Delete(temp); }
 }
 
+Check(SignatureReview.Interpret(0).Status=="Windows policy accepted","trust accepts zero only");
+Check(SignatureReview.Interpret(1).Status=="Not verified","nonzero trust code never accepted");
+Check(SignatureReview.Interpret(unchecked((int)0x800B0100)).Status=="No embedded signature found","unsigned status distinguished");
+Check(SignatureReview.Interpret(unchecked((int)0x80096010)).Status=="Signature digest mismatch","bad digest distinguished");
+if (OperatingSystem.IsWindows()) {
+    var testAssembly = typeof(CanarySession).Assembly.Location;
+    var unsigned = SignatureReview.VerifySelectedFile(testAssembly);
+    Check(unsigned.NativeCode.HasValue && unsigned.NativeCode.Value != 0,"real unsigned build assembly not trusted by embedded signature policy");
+    Check(SignatureReview.VerifySelectedFile(Path.ChangeExtension(testAssembly,".txt")).NativeCode is null,"unsupported signature file type refused");
+    Check(SignatureReview.VerifySelectedFile(Path.Combine(Path.GetDirectoryName(testAssembly)!,"missing-"+Guid.NewGuid().ToString("N")+".exe")).NativeCode is null,"missing executable refused");
+} else Check(SignatureReview.VerifySelectedFile("example.exe").NativeCode is null,"unsupported trust API marked unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

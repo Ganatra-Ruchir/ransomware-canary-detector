@@ -29,6 +29,7 @@ Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an 
 | File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
 | Passports | Process instances correlated by PID and start time across a bracketed TCP observation; executable identity not verified |
 | Timeline | Last 500 session snapshot and comparison records, clearable; no disk persistence |
+| Signature review | User-selected EXE/DLL, local Windows embedded Authenticode policy check; no live revocation or catalog coverage |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 

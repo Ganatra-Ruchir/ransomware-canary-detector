@@ -55,6 +55,17 @@
                         <Button x:Name="CompareFileButton" Content="Compare fingerprints" Click="CompareFile" IsEnabled="False" HorizontalAlignment="Left"/>
                         <TextBlock x:Name="HashComparison" Margin="0,12,0,8" FontWeight="SemiBold"/>
                         <TextBlock Text="A matching fingerprint is not proof that the file is safe. Keep Windows security enabled." Foreground="#53666F"/>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Executable signature" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Check a selected EXE or DLL using Windows cached trust policy. Embedded signatures only; online revocation and catalog coverage are not verified." Margin="0,6,0,12"/>
+                                <Button x:Name="SignatureButton" Content="Choose and check signature" Click="ReviewSignature" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="SignatureFile" Text="No executable selected" Margin="0,12,0,4"/>
+                                <TextBlock x:Name="SignatureStatus" Text="Not checked" FontWeight="SemiBold" AutomationProperties.Name="Windows signature status"/>
+                                <TextBlock x:Name="SignatureDetail" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

@@ -221,6 +221,40 @@ Check(UpdateDiscovery.Parse("{}",installedVersion).AvailableVersion is null,"mis
 Check(UpdateDiscovery.Parse(new string('x',UpdateDiscovery.MaxResponseBytes+1),installedVersion).AvailableVersion is null,"oversized update response rejected");
 Check(UpdateDiscovery.Parse(Release("v0.2.0"),installedVersion).Status.Contains("Automatic installation disabled"),"unsigned update discovery never authorizes installation");
 
+var history = new DeviceHistory();
+var historyNow = DateTimeOffset.UtcNow;
+for (var i=0;i<1000;i++) history.Add(before with { CapturedAt=historyNow.AddSeconds(i-1000) });
+Check(history.Points.Count==DeviceHistory.Limit && history.Points[0].At==historyNow.AddSeconds(-DeviceHistory.Limit),"history retains newest bounded observations through 1000 captures");
+var encodedHistory = DeviceHistory.Encode(history.Points);
+var decodedHistory = DeviceHistory.Decode(encodedHistory);
+Check(decodedHistory.Success && decodedHistory.Points!.SequenceEqual(history.Points),"history round-trip preserves counts and flags");
+var historyJson = System.Text.Encoding.UTF8.GetString(encodedHistory);
+Check(!historyJson.Contains("Editor") && !historyJson.Contains("Publisher") && !historyJson.Contains("Identity"),"history export excludes application identifiers");
+var partialHistory = DeviceHistoryPoint.FromSnapshot(before with { Applications = new Probe<ApplicationInfo>(Array.Empty<ApplicationInfo>(),"partial",false) });
+Check(partialHistory.Applications.Display=="Unknown" && !partialHistory.Applications.Complete,"history preserves unknown counts");
+Check(!DeviceHistory.Decode(new byte[DeviceHistory.MaxBytes+1]).Success,"oversized history rejected");
+Check(!DeviceHistory.Decode(System.Text.Encoding.UTF8.GetBytes(historyJson.Replace("\"Schema\": 1","\"Schema\": 2"))).Success,"unknown history schema rejected");
+Check(!DeviceHistory.Decode(System.Text.Encoding.UTF8.GetBytes(historyJson.Replace("\"Observed\": 1","\"Observed\": -1"))).Success,"negative counts rejected");
+Check(!DeviceHistory.Decode(System.Text.Encoding.UTF8.GetBytes(historyJson.Replace("\"Complete\": true","\"Unrecognized\": true"))).Success,"missing acquisition flags rejected");
+Check(!DeviceHistory.Decode(System.Text.Encoding.UTF8.GetBytes("{\"Schema\":1,\"Schema\":1,\"Points\":[]}")).Success,"duplicate history properties rejected");
+Check(!DeviceHistory.Decode(System.Text.Encoding.UTF8.GetBytes("{\"Schema\":1,\"Points\":[null]}")).Success,"null history rows rejected");
+history.Replace(decodedHistory.Points!);
+Check(history.Points.Count==DeviceHistory.Limit,"validated history import");
+history.Clear();
+Check(history.Points.Count==0,"history clear");
+if (OperatingSystem.IsWindows()) {
+    var dir=Path.Combine(Path.GetTempPath(),"sentinel-history-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(dir);
+    try {
+        var path=Path.Combine(dir,"history.json");
+        Check(DeviceHistory.SaveNew(path,decodedHistory.Points!).Success,"real local history save");
+        Check(DeviceHistory.Load(path).Points!.SequenceEqual(decodedHistory.Points!),"real local history load");
+        Check(!DeviceHistory.SaveNew(path,Array.Empty<DeviceHistoryPoint>()).Success && DeviceHistory.Load(path).Points!.Count==DeviceHistory.Limit,"history never overwrites existing file");
+        Check(!DeviceHistory.SaveNew(path+":stream",Array.Empty<DeviceHistoryPoint>()).Success,"alternate history stream refused");
+        Check(!DeviceHistory.Load(Path.Combine(dir,"missing.json")).Success,"missing history rejected");
+    } finally { Directory.Delete(dir,true); }
+}
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

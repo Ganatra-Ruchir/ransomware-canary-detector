@@ -104,6 +104,13 @@ internal static class Program
         await Settle(window);
         Named<Button>(window,"TimelineClearButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<TextBlock>(window,"TimelineStatus").Text.StartsWith("0 records"),"clear timeline UI action");
+        var historyTabs = Named<TabControl>(window,"TimelineViews");
+        historyTabs.SelectedIndex = 1;
+        await Settle(window);
+        Check(Named<DataGrid>(window,"HistoryGrid").Items.Count>=1,"aggregate history populated from actual snapshot");
+        Capture(window,Path.Combine(output,"history.png"));
+        Named<Button>(window,"HistoryClear").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<DataGrid>(window,"HistoryGrid").Items.Count==0,"clear aggregate history UI action");
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Updates"));
         await Settle(window);
         Check(Named<CheckBox>(window,"UpdateOptIn").IsChecked==false && Named<TextBlock>(window,"UpdateStatus").Text.Contains("off"),"update network requests opt-in by default");

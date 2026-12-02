@@ -34,7 +34,7 @@
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Observed TCP connections" Foreground="#53666F"/><TextBlock x:Name="ConnectionCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionStatus" Text="Not collected"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Fixed drives" Foreground="#53666F"/><TextBlock x:Name="DriveCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="DriveStatus" Text="Not collected"/></StackPanel></Border>
                         </UniformGrid>
-                        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Session change history" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="BaselineStatus" Text="Save a baseline, then refresh to compare registry entries, process identities and drive free space." Margin="0,6,0,0"/><TextBlock Text="Nothing is uploaded or stored on disk. Close the application to clear the session." Foreground="#53666F" Margin="0,8,0,0"/></StackPanel></Border>
+                        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Session change history" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="BaselineStatus" Text="Save a baseline, then refresh to compare registry entries, process identities and drive free space." Margin="0,6,0,0"/><TextBlock Text="Session snapshots stay in memory. Aggregate counts can be explicitly saved from Timeline > Device history." Foreground="#53666F" Margin="0,8,0,0"/></StackPanel></Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -161,6 +161,8 @@
                 </DockPanel>
             </TabItem>
             <TabItem Header="Timeline">
+                <TabControl x:Name="TimelineViews" Padding="6">
+                <TabItem Header="Events">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="8,8,8,12">
                         <Button x:Name="TimelineClearButton" DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
@@ -174,6 +176,30 @@
                         <DataGridTextColumn Header="Detail" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Detail}" Width="3*"/>
                     </DataGrid.Columns></DataGrid>
                 </DockPanel>
+                </TabItem>
+                <TabItem Header="Device history">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Device history" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Track aggregate snapshot counts over time. Save or import a local JSON file explicitly; no names, addresses or file contents are included. Imported history is not authenticated." Margin="0,6,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button x:Name="HistorySave" Content="Save new history file" Click="SaveHistory" Style="{StaticResource Primary}"/>
+                                <Button x:Name="HistoryLoad" Content="Import history" Click="LoadHistory"/>
+                                <Button x:Name="HistoryClear" Content="Clear in memory" Click="ClearHistory"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="HistoryStatus" Text="No snapshots yet"/>
+                            <TextBlock x:Name="HistoryAction" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <DataGrid x:Name="HistoryGrid" AutomationProperties.Name="Aggregate device history"><DataGrid.Columns>
+                            <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding At}" Width="2*"/>
+                            <DataGridTextColumn Header="Apps" Binding="{Binding Applications.Display}" Width="*"/>
+                            <DataGridTextColumn Header="Processes" Binding="{Binding Processes.Display}" Width="*"/>
+                            <DataGridTextColumn Header="TCP" Binding="{Binding Tcp.Display}" Width="*"/>
+                            <DataGridTextColumn Header="Drives" Binding="{Binding Drives.Display}" Width="*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                </TabControl>
             </TabItem>
             <TabItem Header="Updates">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">

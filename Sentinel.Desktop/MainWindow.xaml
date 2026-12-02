@@ -58,6 +58,33 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            <TabItem Header="Passports">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="8,8,8,12" Text="Process instances observed around the network snapshot. Counts are observed endpoints, not traffic volumes or verified executable identity."/>
+                    <DataGrid x:Name="PassportGrid" AutomationProperties.Name="Process instance evidence passports"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/>
+                        <DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/>
+                        <DataGridTextColumn Header="TCP observed" Binding="{Binding ObservedTcpEndpoints, TargetNullValue=Unknown}" Width="*"/>
+                        <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" Width="3*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Timeline">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="8,8,8,12">
+                        <Button DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
+                        <StackPanel><TextBlock Text="Session observations" FontWeight="SemiBold"/><TextBlock x:Name="TimelineStatus" Text="No records yet"/></StackPanel>
+                    </DockPanel>
+                    <DataGrid x:Name="TimelineGrid" AutomationProperties.Name="Session snapshot evidence timeline"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding CapturedAt}" Width="2*"/>
+                        <DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/>
+                        <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="2*"/>
+                        <DataGridTextColumn Header="Subject" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="3*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel>
+            </TabItem>
             <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
         </TabControl>
         <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File review only by selection · No command lines, email or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>

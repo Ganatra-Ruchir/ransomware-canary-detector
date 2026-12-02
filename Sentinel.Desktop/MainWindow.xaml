@@ -162,6 +162,22 @@
                                 </DataGrid.Columns></DataGrid>
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Backup integrity reference" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Save the last fully verified batch as a new JSON reference, or compare explicitly selected files against a previously saved reference before recovery. File names and hashes are included; keep the reference trusted and separate." Margin="0,6,0,10"/>
+                                <WrapPanel>
+                                    <Button x:Name="ManifestSave" Content="Save last verified batch" Click="SaveBackupManifest" IsEnabled="False"/>
+                                    <Button x:Name="ManifestVerify" Content="Verify files against reference" Click="VerifyBackupManifest"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ManifestStatus" Text="No reference reviewed" TextWrapping="Wrap" Margin="0,10,0,8" AutomationProperties.Name="Backup reference status"/>
+                                <DataGrid x:Name="ManifestGrid" MaxHeight="220" MinHeight="70" AutomationProperties.Name="Backup integrity comparison results"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="File" Binding="{Binding Name}" Width="2*"/>
+                                    <DataGridTextColumn Header="Match" Binding="{Binding Match}" Width="*"/>
+                                    <DataGridTextColumn Header="Evidence" Binding="{Binding Status}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

@@ -428,6 +428,8 @@ public partial class MainWindow : Window
         StorageAuditGrid.ItemsSource = Array.Empty<StorageEntry>();
         StorageAuditStatus.Text = "No folder reviewed";
     }
+    private BackupManifestDocument? lastManifest;
+    private bool manifestBusy;
     private CancellationTokenSource? batchCancellation;
     private async void CreateBatchCopy(object sender, RoutedEventArgs e)
     {
@@ -440,6 +442,7 @@ public partial class MainWindow : Window
         if (MessageBox.Show(this, $"Copy {source.FileNames.Length} selected files into {destination.FolderName}? Existing files will not be overwritten. Each file is limited to 64 MiB. Failed or cancelled runs retain previously created files.", "Confirm batch copy", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         using var cancel = new CancellationTokenSource();
         batchCancellation = cancel;
+        lastManifest = null; ManifestSave.IsEnabled = false;
         BatchCopyButton.IsEnabled = false; BatchCancel.IsEnabled = true;
         BatchGrid.ItemsSource = Array.Empty<BatchCopyRow>();
         BatchStatus.Text = "Copying and verifying selected files…";
@@ -448,6 +451,8 @@ public partial class MainWindow : Window
             var result = await Task.Run(() => BatchRecovery.Create(source.FileNames,destination.FolderName,cancel.Token));
             if (windowClosed) return;
             BatchGrid.ItemsSource = result.Files;
+            lastManifest = BackupManifest.FromCompleteBatch(result,source.FileNames.Length).Manifest;
+            ManifestSave.IsEnabled = lastManifest is not null && !manifestBusy;
             BatchStatus.Text = $"{result.Status} · {result.Files.Count(x=>x.Verified)} of {source.FileNames.Length} verified";
         }
         catch (Exception) { if (!windowClosed) BatchStatus.Text = "Batch failed; review destination manually."; }
@@ -458,6 +463,44 @@ public partial class MainWindow : Window
         }
     }
     private void CancelBatchCopy(object sender, RoutedEventArgs e) => batchCancellation?.Cancel();
+    private async void SaveBackupManifest(object sender,RoutedEventArgs e)
+    {
+        if (manifestBusy || lastManifest is not BackupManifestDocument doc) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Save a new backup reference", Filter = "JSON reference (*.json)|*.json", AddExtension = true, DefaultExt = ".json", FileName = "sentinel-backup-reference-" + doc.CreatedAt.ToString("yyyyMMdd-HHmmss") };
+        if (dialog.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this,"Save file names and SHA-256 fingerprints locally in a new JSON file? No file contents are included. Keep this reference in a trusted separate location.","Confirm reference export",MessageBoxButton.YesNo,MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        SetManifestBusy(true);
+        try {
+            var result = await Task.Run(() => BackupManifest.SaveNew(dialog.FileName,doc));
+            if (!windowClosed) ManifestStatus.Text = result.Status;
+        } catch (Exception) { if (!windowClosed) ManifestStatus.Text = "Reference export failed."; }
+        finally { if (!windowClosed) SetManifestBusy(false); }
+    }
+    private async void VerifyBackupManifest(object sender,RoutedEventArgs e)
+    {
+        if (manifestBusy) return;
+        var reference = new Microsoft.Win32.OpenFileDialog { Title = "Choose trusted backup reference", Filter = "JSON reference (*.json)|*.json", CheckFileExists = true };
+        if (reference.ShowDialog(this) != true) return;
+        var files = new Microsoft.Win32.OpenFileDialog { Title = "Choose up to 16 files to verify", CheckFileExists = true, Multiselect = true };
+        if (files.ShowDialog(this) != true) return;
+        if (files.FileNames.Length > BatchRecovery.MaxFiles) { ManifestStatus.Text = "Select at most 16 files."; return; }
+        if (MessageBox.Show(this,"Read the selected reference and selected matching files locally, up to 64 MiB each? No paths from the reference are followed, and nothing is restored or modified.","Confirm backup verification",MessageBoxButton.YesNo,MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        SetManifestBusy(true); ManifestGrid.ItemsSource = Array.Empty<ManifestCheck>();
+        ManifestStatus.Text = "Checking selected reference and files…";
+        try {
+            var result = await Task.Run(() => {
+                var loaded = BackupManifest.Load(reference.FileName);
+                return loaded.Manifest is BackupManifestDocument doc ? BackupManifest.Verify(doc,files.FileNames) :
+                    new ManifestVerification(loaded.Status,Array.Empty<ManifestCheck>());
+            });
+            if (!windowClosed) { ManifestGrid.ItemsSource = result.Files; ManifestStatus.Text = result.Status; }
+        } catch (Exception) { if (!windowClosed) ManifestStatus.Text = "Reference check failed; integrity unknown."; }
+        finally { if (!windowClosed) SetManifestBusy(false); }
+    }
+    private void SetManifestBusy(bool busy)
+    {
+        manifestBusy = busy; ManifestVerify.IsEnabled = !busy; ManifestSave.IsEnabled = !busy && lastManifest is not null;
+    }
     private CancellationTokenSource? duplicateCancellation;
     private async void InspectDuplicates(object sender, RoutedEventArgs e)
     {

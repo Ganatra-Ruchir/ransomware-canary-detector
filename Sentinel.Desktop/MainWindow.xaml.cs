@@ -138,5 +138,23 @@ public partial class MainWindow : Window
         CanaryFile.Text = "No active file"; CanaryStatus.Text = "Monitoring stopped";
         CanaryStop.IsEnabled = false; CanaryStart.IsEnabled = !canaryBusy;
     }
+    private async void ReviewSignature(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose a local executable or DLL", Filter = "Executable files (*.exe;*.dll)|*.exe;*.dll", CheckFileExists = true, Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        SignatureButton.IsEnabled = false;
+        SignatureFile.Text = System.IO.Path.GetFileName(dialog.FileName);
+        SignatureStatus.Text = "Checking Windows local trust policy…";
+        SignatureDetail.Text = "";
+        try
+        {
+            var path = dialog.FileName;
+            var result = await Task.Run(() => SignatureReview.VerifySelectedFile(path));
+            SignatureStatus.Text = result.Status;
+            SignatureDetail.Text = result.Detail;
+        }
+        catch (Exception) { SignatureStatus.Text = "Review failed; trust unknown."; }
+        finally { SignatureButton.IsEnabled = true; }
+    }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

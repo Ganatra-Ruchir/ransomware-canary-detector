@@ -58,6 +58,26 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            <TabItem Header="Canary">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Canary file monitoring" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Choose an existing non-sensitive test file up to 1 MiB. Sentinel checks its fingerprint every five seconds while open. It does not prevent changes or identify ransomware." Margin="0,6,0,16"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="CanaryStart" Content="Choose and start" Click="StartCanary" Style="{StaticResource Primary}"/>
+                            <Button x:Name="CanaryStop" Content="Stop monitoring" Click="StopCanary" IsEnabled="False"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,12">
+                            <StackPanel>
+                                <TextBlock x:Name="CanaryFile" Text="No active file" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="CanaryStatus" Text="Monitoring stopped" Margin="0,8,0,8" AutomationProperties.Name="Canary monitoring status"/>
+                                <TextBlock x:Name="CanaryAlert" Text="No session" FontWeight="SemiBold" AutomationProperties.Name="Canary change evidence"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="A change can be normal editing. Changes between checks may be missed. Keep Windows security and backups enabled." Foreground="#53666F"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem Header="Passports">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="8,8,8,12" Text="Process instances observed around the network snapshot. Counts are observed endpoints, not traffic volumes or verified executable identity."/>
@@ -87,6 +107,6 @@
             </TabItem>
             <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
         </TabControl>
-        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File review only by selection · No command lines, email or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File review and canary only by selection · No command lines, email or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
     </Grid>
 </Window>

@@ -513,4 +513,5 @@ Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current pr
 Check(live.Passports?.Any(x=>x.Pid==Environment.ProcessId)==true,"current process passport observed");
 if (!OperatingSystem.IsWindows()) Check(!live.Applications.Complete, "unsupported Windows registry marked unknown");
 BackupManifestTests.Run(Check);
+TwinPolicyTests.Run(Check);
 Console.WriteLine("All Sentinel checks completed. This is not a malware benchmark.");

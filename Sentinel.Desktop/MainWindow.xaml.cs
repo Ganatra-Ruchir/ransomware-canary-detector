@@ -12,6 +12,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? storageCancellation;
     private readonly SessionTimeline timeline = new();
     private readonly BehaviorHistory behavior = new();
+    private readonly DeviceTwin twin = new();
+    private readonly ReviewPolicySession reviewPolicy = new();
     private void ClearTimeline(object sender, RoutedEventArgs e) { timeline.Clear(); RenderTimeline(); }
     private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; }
     public MainWindow()
@@ -52,6 +54,7 @@ public partial class MainWindow : Window
             RenderTimeline();
             PassportGrid.ItemsSource = behavior.Observe(result.Passports ?? Array.Empty<ProcessPassport>());
             current = result;
+            twin.Observe(result,securityEvidence); RenderTwinChoices();
             RenderReview();
             try { deviceHistory.Add(result); RenderHistory(); }
             catch (ArgumentException) { HistoryAction.Text = "Snapshot timestamp or counts outside supported history range."; }
@@ -408,7 +411,7 @@ public partial class MainWindow : Window
     {
         if (windowClosed || current is null) return;
         var rows = DeviceReview.Build(current, securityEvidence, canary?.ChangedObserved == true,
-            canaryUnavailable, folderSession?.Snapshot());
+            canaryUnavailable, folderSession?.Snapshot(), reviewPolicy.Current.LowStoragePercent);
         ReviewGrid.ItemsSource = rows;
         ReviewSummary.Text = $"{rows.Count} review items · system sources observed at {current.CapturedAt:HH:mm:ss} UTC · not a safety verdict";
     }
@@ -580,13 +583,69 @@ public partial class MainWindow : Window
     {
         if (!windowClosed && timeline.ObserveMonitor(area,state,DateTimeOffset.UtcNow)) RenderTimeline();
     }
+    private void RenderTwinChoices()
+    {
+        var frames = twin.Frames;
+        var selected = (TwinEarlier.SelectedItem as TwinFrame)?.Sequence;
+        var earlier = frames.Skip(1).ToArray();
+        TwinEarlier.ItemsSource = earlier;
+        TwinEarlier.SelectedItem = earlier.FirstOrDefault(f=>f.Sequence==selected) ?? earlier.FirstOrDefault();
+        RenderTwinComparison();
+    }
+    private void TwinSelectionChanged(object sender,System.Windows.Controls.SelectionChangedEventArgs e) => RenderTwinComparison();
+    private void RenderTwinComparison()
+    {
+        if (TwinGrid is null || TwinStatus is null) return;
+        var latest=twin.Frames.FirstOrDefault();
+        if (latest is null || TwinEarlier.SelectedItem is not TwinFrame earlier || earlier.Sequence>=latest.Sequence)
+        {
+            TwinGrid.ItemsSource=Array.Empty<TwinComparison>();
+            TwinStatus.Text="Capture at least two snapshots to compare."; return;
+        }
+        try {
+            TwinGrid.ItemsSource=DeviceTwin.Compare(earlier,latest);
+            TwinStatus.Text=$"{earlier.Label} → {latest.Label} · {twin.Frames.Count} retained · memory only";
+        } catch (ArgumentException) {
+            TwinGrid.ItemsSource=Array.Empty<TwinComparison>(); TwinStatus.Text="Comparison unavailable; observation order is inconsistent.";
+        }
+    }
+    private void ClearTwin(object sender,RoutedEventArgs e) { twin.Clear(); RenderTwinChoices(); }
+    private void ApplyReviewPolicy(object sender,RoutedEventArgs e)
+    {
+        if (PolicyInterval.SelectedIndex is <0 or >2 || PolicyStorage.SelectedIndex is <0 or >3) return;
+        var next=new ReviewPolicy(new[]{60,120,300}[PolicyInterval.SelectedIndex],new[]{5,10,15,20}[PolicyStorage.SelectedIndex]);
+        if (next==reviewPolicy.Current) return;
+        if (MessageBox.Show(this,$"Apply a {next.SnapshotSeconds/60}-minute interval and {next.LowStoragePercent}% storage advisory for this session? This does not enable monitoring or change Windows settings.","Confirm review policy",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes) return;
+        if (reviewPolicy.Apply(next)) RenderPolicy();
+    }
+    private void UndoReviewPolicy(object sender,RoutedEventArgs e)
+    {
+        if (!reviewPolicy.CanUndo) return;
+        if (MessageBox.Show(this,"Restore the previous Sentinel review settings? No Windows settings will change.","Undo review policy",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes) return;
+        if (reviewPolicy.Undo()) RenderPolicy();
+    }
+    private void RenderPolicy()
+    {
+        var p=reviewPolicy.Current;
+        PolicyInterval.SelectedIndex=Array.IndexOf(new[]{60,120,300},p.SnapshotSeconds);
+        PolicyStorage.SelectedIndex=Array.IndexOf(new[]{5,10,15,20},p.LowStoragePercent);
+        PolicyUndo.IsEnabled=reviewPolicy.CanUndo;
+        PolicyStatus.Text=$"{p.SnapshotSeconds/60} minute(s) · {p.LowStoragePercent}% storage threshold · session only";
+        // Only reconfigure an already-approved timer. Never opt in as a side effect.
+        snapshotTimer.Interval=TimeSpan.FromSeconds(p.SnapshotSeconds);
+        if (snapshotTimer.IsEnabled) {
+            snapshotGeneration++; snapshotTimer.Stop(); snapshotTimer.Start();
+            PeriodicStatus.Text=$"On · snapshot every {p.SnapshotSeconds/60} minute(s) while open; not real-time protection.";
+        }
+        RenderReview();
+    }
     private void TogglePeriodicSnapshots(object sender,RoutedEventArgs e)
     {
         snapshotGeneration++;
         if (PeriodicOptIn.IsChecked == true)
         {
             snapshotTimer.Start();
-            PeriodicStatus.Text = "On · snapshot every minute while this window is open; not real-time protection.";
+            PeriodicStatus.Text = $"On · snapshot every {reviewPolicy.Current.SnapshotSeconds/60} minute(s) while this window is open; not real-time protection.";
             RecordMonitor("Periodic snapshots","Started");
         }
         else

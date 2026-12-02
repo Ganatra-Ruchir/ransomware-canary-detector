@@ -153,6 +153,12 @@ internal static class Program
         await Settle(window);
         Check(Named<DataGrid>(window,"HistoryGrid").Items.Count>=1,"aggregate history populated from actual snapshot");
         Capture(window,Path.Combine(output,"history.png"));
+        historyTabs.SelectedIndex=2;
+        await Settle(window);
+        Check(Named<ComboBox>(window,"TwinEarlier").Items.Count>=1 && Named<DataGrid>(window,"TwinGrid").Items.Count>=9,"actual device snapshot comparison rendered");
+        Capture(window,Path.Combine(output,"digital-twin.png"));
+        historyTabs.SelectedIndex=1;
+        await Settle(window);
         Named<Button>(window,"HistoryClear").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<DataGrid>(window,"HistoryGrid").Items.Count==0,"clear aggregate history UI action");
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Updates"));

@@ -6,8 +6,8 @@ This checklist distinguishes implemented code from independent validation. Do no
 | --- | --- | --- |
 | Device inventory | Registry entries, processes, TCP and UDP owner observations, drives | Complete package coverage and cross-restart executable identity; consecutive process-instance behavior history implemented |
 | Windows protection status | Native Security Center category reports; non-success status unavailable | Real Windows client testing, independent security assessment |
-| Digital twin | Session timeline and explicit export/import of aggregate history | Authenticated detailed longitudinal evidence and retention policy |
-| File and folder observation | Explicit selected scope; canary polling; metadata watcher | Opt-in periodic snapshot observation; continuous service and prevention not implemented; additional threat model and validation required |
+| Digital twin | Session timeline, bounded 12-observation detailed comparison, security-state transitions, explicit export/import of aggregate history | Authenticated detailed cross-session evidence remains pending |
+| File and folder observation | Explicit selected scope; canary polling; metadata watcher | Opt-in periodic snapshots and reversible session review settings; continuous service and prevention not implemented; additional threat model and validation required |
 | Storage | Selected-folder size review and same-size candidates | Selected SHA-256 comparison implemented; broader safe diagnostics and filesystem alias awareness outstanding |
 | Message review | Deterministic local indicators; selected TXT/restricted EML import | Representative labeled independent evaluation and trained model |
 | Recovery | Verified one-file or selected batch copy, no overwrite | Integrity reference export and selected-file verification; full-system backup, authenticated manifests and restore drills on separate media remain pending |

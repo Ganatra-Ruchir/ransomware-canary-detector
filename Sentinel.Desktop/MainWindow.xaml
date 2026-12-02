@@ -28,7 +28,18 @@
                     <StackPanel Margin="10">
                         <TextBlock Text="Understand your device" FontSize="25" FontWeight="SemiBold"/>
                         <TextBlock Text="See what is running, what is installed and what has changed. No protection claim is made by this snapshot." Margin="0,5,0,18" Foreground="#53666F"/>
-                        <StackPanel Margin="0,0,0,12"><CheckBox x:Name="PeriodicOptIn" Content="Refresh snapshots every minute while open" IsChecked="False" Click="TogglePeriodicSnapshots"/><TextBlock x:Name="PeriodicStatus" Text="Off · manual refresh only. No background service." Foreground="#53666F" Margin="0,4,0,0"/></StackPanel>
+                        <StackPanel Margin="0,0,0,12"><CheckBox x:Name="PeriodicOptIn" Content="Refresh snapshots periodically while open" IsChecked="False" Click="TogglePeriodicSnapshots"/><TextBlock x:Name="PeriodicStatus" Text="Off · manual refresh only. No background service." Foreground="#53666F" Margin="0,4,0,0"/></StackPanel>
+                        <Expander Header="Session review policy" Margin="0,0,0,12">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="Adjust Sentinel's review interval and storage advisory threshold. No Windows settings change; applying never starts monitoring." Margin="0,0,0,8"/>
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Refresh interval"/><ComboBox x:Name="PolicyInterval" SelectedIndex="0" MinWidth="140" AutomationProperties.Name="Refresh interval"><ComboBoxItem Content="1 minute"/><ComboBoxItem Content="2 minutes"/><ComboBoxItem Content="5 minutes"/></ComboBox></StackPanel>
+                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Storage advisory below"/><ComboBox x:Name="PolicyStorage" SelectedIndex="1" MinWidth="140" AutomationProperties.Name="Low storage percent"><ComboBoxItem Content="5%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="15%"/><ComboBoxItem Content="20%"/></ComboBox></StackPanel>
+                                </WrapPanel>
+                                <WrapPanel><Button Content="Apply review policy" Click="ApplyReviewPolicy"/><Button x:Name="PolicyUndo" Content="Undo last policy" Click="UndoReviewPolicy" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="PolicyStatus" Text="1 minute · 10% storage threshold · session only" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="Active review policy"/>
+                            </StackPanel>
+                        </Expander>
                         <UniformGrid Columns="2">
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Installed entries" Foreground="#53666F"/><TextBlock x:Name="AppsCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="AppsStatus" Text="Not collected"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Running processes" Foreground="#53666F"/><TextBlock x:Name="ProcessCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="ProcessStatus" Text="Not collected"/></StackPanel></Border>
@@ -309,6 +320,22 @@
                             <DataGridTextColumn Header="Processes" Binding="{Binding Processes.Display}" Width="*"/>
                             <DataGridTextColumn Header="TCP" Binding="{Binding Tcp.Display}" Width="*"/>
                             <DataGridTextColumn Header="Drives" Binding="{Binding Drives.Display}" Width="*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Digital twin">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Compare device observations" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Compare the latest snapshot with one of the last 12 observations in this session. Detailed evidence stays in memory. Differences are observations, not causes or safety verdicts." Margin="0,6,0,8"/>
+                            <WrapPanel><ComboBox x:Name="TwinEarlier" DisplayMemberPath="Label" Width="290" SelectionChanged="TwinSelectionChanged" AutomationProperties.Name="Earlier device observation"/><Button Content="Clear retained snapshots" Click="ClearTwin" Margin="8,0,0,0"/></WrapPanel>
+                            <TextBlock x:Name="TwinStatus" Text="Capture at least two snapshots to compare." TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                        <DataGrid x:Name="TwinGrid" AutomationProperties.Name="Device observation differences"><DataGrid.Columns>
+                            <DataGridTextColumn Header="Area" Binding="{Binding Area}" Width="2*"/>
+                            <DataGridTextColumn Header="Earlier" Binding="{Binding Earlier}" Width="*"/>
+                            <DataGridTextColumn Header="Later / subject" Binding="{Binding Later}" Width="2*"/>
+                            <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" ElementStyle="{StaticResource WrappedCell}" Width="4*"/>
                         </DataGrid.Columns></DataGrid>
                     </DockPanel>
                 </TabItem>

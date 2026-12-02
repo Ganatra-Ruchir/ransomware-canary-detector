@@ -4,7 +4,7 @@ This checklist distinguishes implemented code from independent validation. Do no
 
 | Area | Implemented scope | Outstanding release gate |
 | --- | --- | --- |
-| Device inventory | Registry entries, processes, TCP owner observations, drives | Complete package coverage and longitudinal executable identity |
+| Device inventory | Registry entries, processes, TCP and UDP owner observations, drives | Complete package coverage and longitudinal executable identity |
 | Windows protection status | Native Security Center category reports; non-success status unavailable | Real Windows client testing, independent security assessment |
 | Digital twin | Session timeline and explicit export/import of aggregate history | Authenticated detailed longitudinal evidence and retention policy |
 | File and folder observation | Explicit selected scope; canary polling; metadata watcher | Opt-in periodic snapshot observation; continuous service and prevention not implemented; additional threat model and validation required |

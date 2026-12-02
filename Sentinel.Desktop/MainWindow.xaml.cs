@@ -168,5 +168,28 @@ public partial class MainWindow : Window
         MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
         MessageStatus.Text = "No message reviewed";
     }
+    private async void CreateVerifiedCopy(object sender, RoutedEventArgs e)
+    {
+        var expected = CopyExpectedHash.Text.Trim();
+        if (expected.Length != 0 && !FileIntegrity.ValidHash(expected))
+        {
+            CopyStatus.Text = "Expected SHA-256 must contain 64 hexadecimal characters.";
+            return;
+        }
+        var source = new Microsoft.Win32.OpenFileDialog { Title = "Choose source file or backup to restore", CheckFileExists = true, Multiselect = false };
+        if (source.ShowDialog(this) != true) return;
+        var destination = new Microsoft.Win32.SaveFileDialog { Title = "Choose a new destination file (never overwrites)", FileName = System.IO.Path.GetFileName(source.FileName), OverwritePrompt = false, AddExtension = false };
+        if (destination.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this, $"Create a new verified copy?\n\nSource: {source.FileName}\nDestination: {destination.FileName}\n\nExisting files will not be overwritten. An interrupted copy may leave a new incomplete file.", "Confirm copy", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        CopyButton.IsEnabled = false; CopyHash.Text = ""; CopyStatus.Text = "Reading and verifying selected files…";
+        try
+        {
+            var result = await Task.Run(() => VerifiedCopy.Create(source.FileName, destination.FileName, expected));
+            CopyStatus.Text = result.Status;
+            CopyHash.Text = result.Verified ? $"{result.Sha256} · {result.Bytes:N0} bytes" : "";
+        }
+        catch (Exception) { CopyStatus.Text = "Copy failed. Check the destination manually; no automatic cleanup."; }
+        finally { CopyButton.IsEnabled = true; }
+    }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

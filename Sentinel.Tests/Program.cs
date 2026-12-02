@@ -460,6 +460,33 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(soakDir,true); }
 }
 
+var udp4=new byte[16];
+udp4[0]=1; udp4[4]=127; udp4[7]=1; udp4[8]=0x14; udp4[9]=0xE9; udp4[12]=42;
+var parsedUdp4=UdpOwnerReader.Parse(udp4,false);
+Check(parsedUdp4.Complete && parsedUdp4.Items.Single() is { Local:"127.0.0.1:5353", OwnerPid:42 },"UDP IPv4 native endpoint and PID decoded");
+Check(!UdpOwnerReader.Parse(udp4.AsSpan(0,15),false).Complete,"truncated UDP table refused");
+Check(!UdpOwnerReader.Parse(udp4,false,0).Complete && UdpOwnerReader.Parse(udp4,false,0).Items.Count==0,"UDP display cap enforced");
+udp4[12]=0;
+Check(UdpOwnerReader.Parse(udp4,false).Items.Single().OwnerPid is null,"UDP unknown owner not treated as process zero");
+var udp6=new byte[32];
+udp6[0]=1; udp6[4]=0xFE; udp6[5]=0x80; udp6[19]=1; udp6[23]=7;
+udp6[24]=0x14; udp6[25]=0xE9; udp6[28]=43;
+Check(UdpOwnerReader.Parse(udp6,true).Items.Single() is { Local:"[fe80::1%7]:5353", OwnerPid:43 },"UDP IPv6 native scope, port and owner decoded");
+Check(!UdpOwnerReader.Parse(udp6.AsSpan(0,31),true).Complete,"truncated IPv6 UDP table refused");
+var udpRandom=new Random(421);
+for(int i=0;i<1000;i++) {
+    var bytes=new byte[udpRandom.Next(0,512)]; udpRandom.NextBytes(bytes);
+    if(UdpOwnerReader.Parse(bytes,false).Items.Count>UdpOwnerReader.Limit ||
+       UdpOwnerReader.Parse(bytes,true).Items.Count>UdpOwnerReader.Limit) throw new Exception("Unbounded UDP parser");
+}
+Check(true,"1000 malformed UDP inputs bounded");
+if(OperatingSystem.IsWindows()) {
+    using var socket=new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,0));
+    var endpoint=socket.Client.LocalEndPoint!.ToString();
+    Check(System.Threading.SpinWait.SpinUntil(()=>UdpOwnerReader.Capture().Items.Any(x=>x.Local==endpoint && x.OwnerPid==(uint)Environment.ProcessId),5000),
+        "actual Windows UDP socket attributed to current process");
+} else Check(!UdpOwnerReader.Capture().Complete,"unsupported UDP native API explicitly unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

@@ -81,6 +81,27 @@
                         </DataGrid.Columns></DataGrid>
                     </DockPanel>
                 </TabItem>
+                <TabItem Header="Compare files">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Compare file contents" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Select 2 to 16 local files (16 MiB each). Equal SHA-256 fingerprints indicate matching observed bytes, not independently reclaimable disk space. No deletion." Margin="0,6,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button x:Name="DuplicateStart" Content="Choose files" Click="InspectDuplicates" Style="{StaticResource Primary}"/>
+                                <Button x:Name="DuplicateCancel" Content="Cancel" Click="CancelDuplicates" IsEnabled="False"/>
+                                <Button Content="Clear" Click="ClearDuplicates"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="DuplicateStatus" Text="No files compared" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <DataGrid x:Name="DuplicateGrid" AutomationProperties.Name="Selected file fingerprint comparison"><DataGrid.Columns>
+                            <DataGridTextColumn Header="File" Binding="{Binding Name}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                            <DataGridTextColumn Header="Bytes" Binding="{Binding Bytes, TargetNullValue=Unknown}" Width="*"/>
+                            <DataGridTextColumn Header="Matching selected files" Binding="{Binding MatchingSelectedFiles}" Width="*"/>
+                            <DataGridTextColumn Header="SHA-256" Binding="{Binding Sha256, TargetNullValue=Unknown}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                            <DataGridTextColumn Header="Evidence" Binding="{Binding Status}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
                 </TabControl></TabItem>
             <TabItem Header="File review">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -143,10 +164,11 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="150"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Margin="0,0,0,10">
                         <TextBlock Text="Suspicious message review" FontSize="25" FontWeight="SemiBold"/>
-                        <TextBlock Text="Paste text you choose to review. Do not include passwords, codes or private account details. No email access, link opening, network lookups or trained AI." Margin="0,6,0,0"/>
+                        <TextBlock Text="Paste text or import a selected plain text TXT / simple EML file. Do not include passwords, codes or private account details. No email access, link opening, network lookups or trained AI." Margin="0,6,0,0"/>
                     </StackPanel>
-                    <TextBox Grid.Row="1" x:Name="MessageText" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16384" VerticalScrollBarVisibility="Auto" Padding="10" AutomationProperties.Name="Message text for local review"/>
+                    <TextBox Grid.Row="1" x:Name="MessageText" TextChanged="MessageEdited" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16384" VerticalScrollBarVisibility="Auto" Padding="10" AutomationProperties.Name="Message text for local review"/>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,8">
+                        <Button x:Name="MessageImportButton" Content="Import TXT / EML" Click="ImportMessage"/>
                         <Button x:Name="MessageReviewButton" Content="Review text" Click="ReviewMessage" Style="{StaticResource Primary}"/>
                         <Button x:Name="MessageClearButton" Content="Clear text and findings" Click="ClearMessage"/>
                     </StackPanel>

@@ -91,6 +91,10 @@ internal static class Program
         await Settle(window);
         Check(Named<Button>(window,"StorageInspect").IsEnabled && !Named<Button>(window,"StorageCancel").IsEnabled,"storage scan starts only on selection");
         Capture(window,Path.Combine(output,"storage-review.png"));
+        Named<TabControl>(window,"StorageViews").SelectedIndex=2;
+        await Settle(window);
+        Check(Named<Button>(window,"DuplicateStart").IsEnabled && !Named<Button>(window,"DuplicateCancel").IsEnabled,"duplicate comparison requires explicit selection");
+        Capture(window,Path.Combine(output,"compare-files.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Messages"));
         await Settle(window);
         Named<TextBox>(window,"MessageText").Text="Urgent: send your password immediately. https://example.com";
@@ -99,6 +103,10 @@ internal static class Program
         Check(Named<DataGrid>(window,"MessageFindings").Items.Count>=2,"message evidence rendered");
         await Settle(window);
         Capture(window,Path.Combine(output,"messages.png"));
+        Check(Named<Button>(window,"MessageImportButton").IsEnabled,"message file import available");
+        Named<TextBox>(window,"MessageText").Text="Different message";
+        Check(Named<DataGrid>(window,"MessageFindings").Items.Count==0,"editing message invalidates prior findings");
+        Check(Named<TextBlock>(window,"MessageStatus").Text.Contains("review again"),"stale message review explicitly disclosed");
         Named<Button>(window,"MessageClearButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<TextBox>(window,"MessageText").Text.Length==0 && Named<DataGrid>(window,"MessageFindings").Items.Count==0,"clear message UI action");
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Folders"));

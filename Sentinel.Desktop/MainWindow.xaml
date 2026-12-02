@@ -92,8 +92,8 @@
                     </StackPanel>
                     <TextBox Grid.Row="1" x:Name="MessageText" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16384" VerticalScrollBarVisibility="Auto" Padding="10" AutomationProperties.Name="Message text for local review"/>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,8">
-                        <Button Content="Review text" Click="ReviewMessage" Style="{StaticResource Primary}"/>
-                        <Button Content="Clear text and findings" Click="ClearMessage"/>
+                        <Button x:Name="MessageReviewButton" Content="Review text" Click="ReviewMessage" Style="{StaticResource Primary}"/>
+                        <Button x:Name="MessageClearButton" Content="Clear text and findings" Click="ClearMessage"/>
                     </StackPanel>
                     <TextBlock Grid.Row="3" x:Name="MessageStatus" Text="No message reviewed" Margin="0,0,0,8"/>
                     <DataGrid Grid.Row="4" x:Name="MessageFindings" AutomationProperties.Name="Local message evidence"><DataGrid.Columns>
@@ -161,7 +161,7 @@
             <TabItem Header="Timeline">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="8,8,8,12">
-                        <Button DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
+                        <Button x:Name="TimelineClearButton" DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
                         <StackPanel><TextBlock Text="Session observations" FontWeight="SemiBold"/><TextBlock x:Name="TimelineStatus" Text="No records yet"/></StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="TimelineGrid" AutomationProperties.Name="Session snapshot evidence timeline"><DataGrid.Columns>

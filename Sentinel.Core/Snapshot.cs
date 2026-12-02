@@ -132,6 +132,31 @@ public static class SnapshotDiff
                     changes.Add(new("Storage", "Free space changed", d.Name, $"{d.FreeBytes - old.FreeBytes:+#,0;-#,0;0} bytes"));
             }
         }
+        changes.AddRange(ProcessChanges(before.Processes, after.Processes));
         return changes;
+    }
+
+    // PID alone is not identity: Windows can reuse it between snapshots.
+    public static IReadOnlyList<Change> ProcessChanges(Probe<ProcessInfo> before, Probe<ProcessInfo> after)
+    {
+        var result = new List<Change>();
+        var a = before.Items.Where(p => p.StartedAt.HasValue).ToLookup(p => (p.Pid, p.StartedAt));
+        var b = after.Items.Where(p => p.StartedAt.HasValue).ToLookup(p => (p.Pid, p.StartedAt));
+        var uncertain = !before.Complete || !after.Complete ||
+            before.Items.Any(p => !p.StartedAt.HasValue) || after.Items.Any(p => !p.StartedAt.HasValue);
+        if (uncertain) {
+            result.Add(new("Processes", "Unknown", "Lifecycle comparison limited",
+                "Incomplete process identity or acquisition; no start or exit inferred."));
+            return result;
+        }
+        foreach (var group in b)
+            if (!a.Contains(group.Key))
+                foreach (var p in group.Take(1))
+                    result.Add(new("Processes", "Newly observed", p.Name, $"PID {p.Pid}; start {p.StartedAt:O}. Not a security verdict."));
+        foreach (var group in a)
+            if (!b.Contains(group.Key))
+                foreach (var p in group.Take(1))
+                    result.Add(new("Processes", "No longer observed", p.Name, $"PID {p.Pid}; start {p.StartedAt:O}. Exit not proven."));
+        return result;
     }
 }

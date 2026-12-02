@@ -17,6 +17,16 @@ Check(SnapshotDiff.Compare(before, S(P<ApplicationInfo>(), P(d))).Any(x => x.Act
 var partial = new Probe<ApplicationInfo>(Array.Empty<ApplicationInfo>(), "unavailable", false);
 Check(SnapshotDiff.Compare(before, S(partial, P(d))).All(x => x.Action != "Missing entry"), "partial snapshot cannot infer removal");
 Check(SnapshotDiff.Compare(before, before).Count == 0, "unchanged baseline");
+var t = DateTimeOffset.UtcNow;
+var p1 = new ProcessInfo(42, "Editor", 100, t);
+var p2 = p1 with { StartedAt = t.AddSeconds(1) };
+Check(SnapshotDiff.ProcessChanges(P(p1), P(p1 with { MemoryBytes = 200 })).Count == 0, "memory change is not process restart");
+var reused = SnapshotDiff.ProcessChanges(P(p1), P(p2));
+Check(reused.Count == 2 && reused.Any(x => x.Action == "Newly observed") && reused.Any(x => x.Action == "No longer observed"), "PID reuse produces two distinct observations");
+Check(SnapshotDiff.ProcessChanges(P(p1), P<ProcessInfo>()).Single().Action == "No longer observed", "missing process not proof of exit");
+Check(SnapshotDiff.ProcessChanges(P<ProcessInfo>(), P(p1)).Single().Action == "Newly observed", "new process identity");
+Check(SnapshotDiff.ProcessChanges(P(p1), P(p2 with { StartedAt = null })).Single().Action == "Unknown", "unknown start time suppresses lifecycle inference");
+Check(SnapshotDiff.ProcessChanges(P(p1), new Probe<ProcessInfo>(Array.Empty<ProcessInfo>(), "partial", false)).Single().Action == "Unknown", "partial process probe suppresses lifecycle inference");
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

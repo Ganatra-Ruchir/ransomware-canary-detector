@@ -306,6 +306,35 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(folder,true); }
 } else Check(!StorageAudit.Inspect(".").Complete,"unsupported storage API unavailable");
 
+// Deterministic adversarial-input regression; not a security audit or malware benchmark.
+var rng = new Random(20261202);
+for (int i=0;i<1500;i++) {
+    var randomBytes=new byte[rng.Next(0,512)]; rng.NextBytes(randomBytes);
+    CheckBounded(TcpOwnerReader.Parse(randomBytes,false),i);
+    CheckBounded(TcpOwnerReader.Parse(randomBytes,true),i);
+    _=DeviceHistory.Decode(randomBytes);
+    _=UpdateDiscovery.Parse(System.Text.Encoding.UTF8.GetString(randomBytes),new Version(0,1,0));
+}
+Console.WriteLine("PASS 1500 malformed inputs across TCP, history and update parsers");
+static void CheckBounded(Probe<ConnectionInfo> probe,int index) {
+    if(probe.Items.Count>10000) throw new Exception($"Unbounded native parser at fixture {index}");
+}
+var stressClock=System.Diagnostics.Stopwatch.StartNew();
+var stressTimeline=new SessionTimeline();
+var stressHistory=new DeviceHistory();
+Snapshot? previousStress=null;
+for (int i=0;i<30;i++) {
+    var observed=SnapshotReader.Capture();
+    if (observed.Processes.Items.Count>10000 || observed.Connections.Items.Count>10000 ||
+        observed.Applications.Items.Count>10000) throw new Exception("Unbounded real snapshot");
+    stressTimeline.Add(previousStress,observed);
+    stressHistory.Add(observed);
+    previousStress=observed;
+}
+Check(stressTimeline.Entries.Count<=SessionTimeline.Limit && stressHistory.Points.Count<=DeviceHistory.Limit,
+    "30 repeated real acquisitions retain bounded history and timeline");
+Console.WriteLine($"MEASURE 30 real snapshot acquisitions: {stressClock.Elapsed.TotalSeconds:F2}s on this runner; not a long-duration stability or memory leak test.");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

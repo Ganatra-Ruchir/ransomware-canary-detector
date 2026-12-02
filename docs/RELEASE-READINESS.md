@@ -1,0 +1,20 @@
+# Release readiness — development preview
+
+This checklist distinguishes implemented code from independent validation. Do not call this product an antivirus or certify that it has no bugs.
+
+| Area | Implemented scope | Outstanding release gate |
+| --- | --- | --- |
+| Device inventory | Registry entries, processes, TCP owner observations, drives | Complete package coverage and longitudinal executable identity |
+| Windows protection status | Native Security Center category reports; non-success status unavailable | Real Windows client testing, independent security assessment |
+| Digital twin | Session timeline and explicit export/import of aggregate history | Authenticated detailed longitudinal evidence and retention policy |
+| File and folder observation | Explicit selected scope; canary polling; metadata watcher | Continuous service and prevention not implemented; additional threat model and validation required |
+| Storage | Selected-folder size review and same-size candidates | Verified content duplicates, broader safe diagnostic coverage |
+| Message review | Deterministic local indicators | Representative labeled independent evaluation and trained model |
+| Recovery | Verified one-file or selected batch copy, no overwrite | Full-system backup, restore drills on separate media |
+| Updates | Opt-in discovery; execution disabled | Authenticated publisher identity and signed-update rollout/rollback tests |
+| Installer | Current-user setup, shortcuts and tracked uninstall; CI lifecycle test | Publisher signing and Windows client compatibility matrix |
+| Quality | Unit and native integration tests, WPF smoke and runtime capture; bounded malformed inputs and repeated captures | Long-duration soak, resource profiling, accessibility review, independent audit |
+
+Build and run CI on the exact release commit. A successful CI run is evidence only for the tests it actually executes. The unsigned setup artifact is a development preview. No production release until the relevant gates are satisfied.
+
+External blockers: provision an actual trusted code-signing identity controlled by the publisher; obtain independent security review and access to representative Windows client machines. Do not bypass security settings or self-sign to pretend publisher trust. Do not claim malware detection effectiveness without independent, representative evaluation.

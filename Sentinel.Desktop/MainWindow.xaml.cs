@@ -6,12 +6,17 @@ public partial class MainWindow : Window
 {
     private Snapshot? current, baseline;
     private bool capturing;
+    private bool windowClosed;
+    private bool canaryUnavailable;
+    private IReadOnlyList<SecurityProviderEvidence> securityEvidence = Array.Empty<SecurityProviderEvidence>();
+    private CancellationTokenSource? storageCancellation;
     private readonly SessionTimeline timeline = new();
     private void ClearTimeline(object sender, RoutedEventArgs e) { timeline.Clear(); RenderTimeline(); }
     private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; }
     public MainWindow()
     {
         InitializeComponent();
+        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); batchCancellation?.Cancel(); processReviewGeneration++; };
         canaryTimer.Tick += CheckCanary;
         updateTimer.Tick += async (_, _) => await CheckUpdates();
         Closed += (_, _) => { updateTimer.Stop(); updateConsent?.Cancel(); updateConsent?.Dispose(); updateConsent = null; };
@@ -34,11 +39,16 @@ public partial class MainWindow : Window
         capturing = true; RefreshButton.IsEnabled = false; BaselineButton.IsEnabled = false;
         CaptureStatus.Text = "Reading supported system information…";
         try {
-            var result = await Task.Run(SnapshotReader.Capture);
+            var capture = await Task.Run(() => (Snapshot: SnapshotReader.Capture(), Security: WindowsSecurityStatus.Capture()));
+            if (windowClosed) return;
+            var result = capture.Snapshot;
+            securityEvidence = capture.Security;
+            SecurityGrid.ItemsSource = securityEvidence;
             timeline.Add(current, result);
             RenderTimeline();
             PassportGrid.ItemsSource = result.Passports;
             current = result;
+            RenderReview();
             try { deviceHistory.Add(result); RenderHistory(); }
             catch (ArgumentException) { HistoryAction.Text = "Snapshot timestamp or counts outside supported history range."; }
             AppsGrid.ItemsSource = result.Applications.Items; ProcessGrid.ItemsSource = result.Processes.Items;
@@ -109,11 +119,14 @@ public partial class MainWindow : Window
         {
             var path = dialog.FileName;
             var result = await Task.Run(() => FileIntegrity.ReviewSelectedFile(path, CanarySession.MaxBytes));
+            if (windowClosed) return;
             if (!result.Success) { CanaryStatus.Text = result.Status; return; }
             canary = new CanarySession(result); canaryPath = path;
             CanaryFile.Text = System.IO.Path.GetFileName(path);
             CanaryStatus.Text = "Monitoring · baseline captured";
+            canaryUnavailable = false;
             CanaryAlert.Text = "No difference observed yet";
+            RenderReview();
             CanaryStop.IsEnabled = true;
             canaryTimer.Start();
         }
@@ -130,12 +143,14 @@ public partial class MainWindow : Window
             var result = await Task.Run(() => FileIntegrity.ReviewSelectedFile(path, CanarySession.MaxBytes));
             if (generation != canaryGeneration) return;
             var observed = session.Observe(result, DateTimeOffset.UtcNow);
+            canaryUnavailable = observed.State == "Unavailable";
             CanaryStatus.Text = $"{observed.At:HH:mm:ss} UTC · {observed.State} · {observed.Detail}";
             if (session.ChangedObserved) CanaryAlert.Text = "Change observed — review this test file. Not a ransomware verdict.";
             else if (observed.State == "Unavailable") CanaryAlert.Text = "Coverage unavailable — no integrity conclusion.";
             else CanaryAlert.Text = "No difference observed yet";
+            RenderReview();
         }
-        catch (Exception) { if (generation == canaryGeneration) CanaryStatus.Text = "Check failed; integrity unknown."; }
+        catch (Exception) { if (generation == canaryGeneration) { canaryUnavailable = true; CanaryStatus.Text = "Check failed; integrity unknown."; RenderReview(); } }
         finally { canaryBusy = false; CanaryStart.IsEnabled = canary is null; }
     }
     private void StopCanary(object sender, RoutedEventArgs e)
@@ -143,6 +158,7 @@ public partial class MainWindow : Window
         canaryTimer.Stop(); canaryGeneration++; canary = null; canaryPath = null;
         CanaryFile.Text = "No active file"; CanaryStatus.Text = "Monitoring stopped";
         CanaryStop.IsEnabled = false; CanaryStart.IsEnabled = !canaryBusy;
+        canaryUnavailable = false; RenderReview();
     }
     private async void ReviewSignature(object sender, RoutedEventArgs e)
     {
@@ -232,10 +248,11 @@ public partial class MainWindow : Window
         FolderStatus.Text = "Stopped; session events cleared";
         FolderStart.IsEnabled = true; FolderStop.IsEnabled = false;
         FolderNames.IsEnabled = true; FolderWrites.IsEnabled = true;
+        RenderReview();
     }
     private readonly System.Windows.Threading.DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private CancellationTokenSource? updateConsent;
-    private bool updateBusy;
+    private CancellationTokenSource? checkingConsent;
     private async void ToggleUpdateChecks(object sender, RoutedEventArgs e)
     {
         if (UpdateOptIn.IsChecked == true)
@@ -253,20 +270,21 @@ public partial class MainWindow : Window
     }
     private async Task CheckUpdates()
     {
-        if (updateBusy || updateConsent is null) return;
-        var token = updateConsent.Token;
-        updateBusy = true;
+        var consent = updateConsent;
+        if (windowClosed || consent is null || ReferenceEquals(checkingConsent, consent)) return;
+        var token = consent.Token;
+        checkingConsent = consent;
         UpdateStatus.Text = "Checking official GitHub release metadata…";
         try
         {
             var version = typeof(MainWindow).Assembly.GetName().Version ?? new Version(0,1,0);
             var result = await UpdateDiscovery.CheckAsync(version, token);
-            if (!token.IsCancellationRequested)
+            if (!windowClosed && !token.IsCancellationRequested && ReferenceEquals(updateConsent, consent))
                 UpdateStatus.Text = result.AvailableVersion is null ? result.Status : $"{result.AvailableVersion}: {result.Status}";
         }
         finally
         {
-            updateBusy = false;
+            if (ReferenceEquals(checkingConsent, consent)) checkingConsent = null;
         }
     }
     private void OpenReleasePage(object sender, RoutedEventArgs e)
@@ -361,5 +379,76 @@ public partial class MainWindow : Window
             ProcessReviewButton.IsEnabled = PassportGrid.SelectedItem is ProcessPassport { StartedAt: not null, Pid: > 0 };
         }
     }
+    private void RefreshReview(object sender, RoutedEventArgs e) => RenderReview();
+    private void RenderReview()
+    {
+        if (windowClosed || current is null) return;
+        var rows = DeviceReview.Build(current, securityEvidence, canary?.ChangedObserved == true,
+            canaryUnavailable, folderSession?.Snapshot());
+        ReviewGrid.ItemsSource = rows;
+        ReviewSummary.Text = $"{rows.Count} review items · system sources observed at {current.CapturedAt:HH:mm:ss} UTC · not a safety verdict";
+    }
+    private async void InspectStorageFolder(object sender, RoutedEventArgs e)
+    {
+        if (storageCancellation is not null) return;
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose one local folder for storage metadata review", Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this, "Read immediate child file names, sizes and modified dates? No contents are read, subfolders are not scanned, and nothing is deleted.", "Confirm storage scope", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        using var cancel = new CancellationTokenSource();
+        storageCancellation = cancel;
+        StorageInspect.IsEnabled = false; StorageCancel.IsEnabled = true;
+        StorageAuditGrid.ItemsSource = Array.Empty<StorageEntry>();
+        StorageAuditStatus.Text = "Reading selected folder metadata…";
+        try
+        {
+            var result = await Task.Run(() => StorageAudit.Inspect(dialog.FolderName, cancel.Token));
+            if (windowClosed) return;
+            StorageAuditGrid.ItemsSource = result.Entries;
+            StorageAuditStatus.Text = $"{result.Status} · {result.FilesObserved:N0} files · {result.ObservedBytes:N0} bytes observed · {result.Skipped:N0} skipped · showing {result.Entries.Count}";
+        }
+        catch (Exception) { if (!windowClosed) StorageAuditStatus.Text = "Storage review failed; no conclusion."; }
+        finally
+        {
+            storageCancellation = null;
+            if (!windowClosed) { StorageInspect.IsEnabled = true; StorageCancel.IsEnabled = false; }
+        }
+    }
+    private void CancelStorageFolder(object sender, RoutedEventArgs e) => storageCancellation?.Cancel();
+    private void ClearStorageReview(object sender, RoutedEventArgs e)
+    {
+        if (storageCancellation is not null) return;
+        StorageAuditGrid.ItemsSource = Array.Empty<StorageEntry>();
+        StorageAuditStatus.Text = "No folder reviewed";
+    }
+    private CancellationTokenSource? batchCancellation;
+    private async void CreateBatchCopy(object sender, RoutedEventArgs e)
+    {
+        if (batchCancellation is not null) return;
+        var source = new Microsoft.Win32.OpenFileDialog { Title = "Select up to 16 files for backup or restore", CheckFileExists = true, Multiselect = true };
+        if (source.ShowDialog(this) != true) return;
+        if (source.FileNames.Length > BatchRecovery.MaxFiles) { BatchStatus.Text = "Select at most 16 files."; return; }
+        var destination = new Microsoft.Win32.OpenFolderDialog { Title = "Choose an existing local destination folder", Multiselect = false };
+        if (destination.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this, $"Copy {source.FileNames.Length} selected files into {destination.FolderName}? Existing files will not be overwritten. Each file is limited to 64 MiB. Failed or cancelled runs retain previously created files.", "Confirm batch copy", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        using var cancel = new CancellationTokenSource();
+        batchCancellation = cancel;
+        BatchCopyButton.IsEnabled = false; BatchCancel.IsEnabled = true;
+        BatchGrid.ItemsSource = Array.Empty<BatchCopyRow>();
+        BatchStatus.Text = "Copying and verifying selected files…";
+        try
+        {
+            var result = await Task.Run(() => BatchRecovery.Create(source.FileNames,destination.FolderName,cancel.Token));
+            if (windowClosed) return;
+            BatchGrid.ItemsSource = result.Files;
+            BatchStatus.Text = $"{result.Status} · {result.Files.Count(x=>x.Verified)} of {source.FileNames.Length} verified";
+        }
+        catch (Exception) { if (!windowClosed) BatchStatus.Text = "Batch failed; review destination manually."; }
+        finally
+        {
+            batchCancellation = null;
+            if (!windowClosed) { BatchCopyButton.IsEnabled = true; BatchCancel.IsEnabled = false; }
+        }
+    }
+    private void CancelBatchCopy(object sender, RoutedEventArgs e) => batchCancellation?.Cancel();
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

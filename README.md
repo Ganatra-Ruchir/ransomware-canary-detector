@@ -21,11 +21,11 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 
 | Area | Capability |
 | --- | --- |
-| Overview | Actual snapshot counts, explicit partial/unavailable states |
+| Overview | Actual snapshot counts, reported Windows Security Center provider states, evidence-led review items and explicit partial/unavailable states |
 | Applications | Read-only registry uninstall entries, declared version and publisher |
 | Processes | Names, PIDs, working sets and start times where accessible |
 | Internet | TCP endpoints, state and Windows-reported owner PID (IPv4/IPv6); no verified executable identity |
-| Storage | Capacity and available space for ready fixed drives |
+| Storage | Fixed-drive space, bounded selected-folder metadata review and same-size candidates; no cleanup or duplicate-content claim |
 | File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
 | Passports | Process instances correlated by PID and start time across a bracketed TCP observation; executable identity not verified |
 | Timeline | Last 500 session snapshot and comparison records, clearable; detailed events remain in memory |
@@ -34,7 +34,7 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Folders | Opt-in nonrecursive selected-folder metadata observation, event type policy, stop and clear, bounded history; no blocking |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
 | Message review | Local user-pasted text, explainable credential/payment/pressure and link indicators; no email account access, network lookup or trained classifier |
-| Recovery | Verified copy or restore of one selected local file to a new path, 64 MiB cap, never overwrite; not full-system backup |
+| Recovery | Verified copy or restore of one file or up to 16 selected files (64 MiB each); never overwrite; not full-system backup |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
 The UI does not request administrator access, automatically store snapshots on disk or transmit telemetry. Optional update discovery contacts GitHub only after explicit opt-in; automatic installation remains disabled. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.
@@ -65,3 +65,7 @@ Windows CI runs `dotnet run --project Sentinel.UiSmoke -c Release -- ui-captures
 ### Process executable evidence
 
 Select a process in Passports and explicitly approve inspection. Windows is queried using limited process-query access and the creation timestamp must match the snapshot. The displayed path and bounded SHA-256 / cached signature checks describe the on-disk file, not the loaded process memory. Access-denied and stale identities remain unknown; no elevation, command-line inspection or memory reading. Paths are not exported in aggregate device history.
+
+## Release readiness
+
+See [release checklist](docs/RELEASE-READINESS.md) for verified scope and outstanding gates. This preview is not a production antivirus.

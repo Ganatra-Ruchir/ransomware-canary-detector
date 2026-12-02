@@ -269,6 +269,98 @@ if (OperatingSystem.IsWindows()) {
     Check(evidence.Fingerprint!.Sha256==FileIntegrity.ReviewSelectedFile(Environment.ProcessPath!).Sha256,"process file fingerprint matches direct review");
 } else Check(ProcessImageReview.Resolve(Environment.ProcessId,DateTimeOffset.UtcNow).ImagePath is null,"unsupported process image API unavailable");
 
+Check(WindowsSecurityStatus.Interpret("Antivirus",0,0).State=="Good (reported)","WSC good status reported, not independent verdict");
+Check(WindowsSecurityStatus.Interpret("Antivirus",1,2).State=="Unavailable","WSC stopped service not misreported as poor");
+Check(WindowsSecurityStatus.Interpret("Firewall",0,2).State=="Needs attention","WSC poor status correctly mapped");
+Check(WindowsSecurityStatus.Interpret("Firewall",0,3).State=="Snoozed","WSC snoozed status mapped");
+Check(WindowsSecurityStatus.Interpret("Firewall",0,99).State=="Unknown","WSC unrecognized status unknown");
+var securityRows=WindowsSecurityStatus.Capture();
+Check(securityRows.Count==4 && securityRows.Select(x=>x.Category).Distinct().Count()==4,"four actual security category probes");
+if (!OperatingSystem.IsWindows()) Check(securityRows.All(x=>x.State=="Unavailable"),"unsupported WSC marked unavailable");
+var reviewActions=DeviceReview.Build(S(partial,P(d with { FreeBytes=50 })),
+    new[] { WindowsSecurityStatus.Interpret("Antivirus",0,2) },true,true,new FolderEvidence(Array.Empty<FolderEvent>(),1,true,true));
+Check(reviewActions.Any(x=>x.Area=="Storage") && reviewActions.Any(x=>x.Area=="Coverage") &&
+    reviewActions.Any(x=>x.Area=="Canary") && reviewActions.Any(x=>x.Area=="Folder") &&
+    reviewActions.Any(x=>x.Area=="Antivirus"),"review preserves distinct actionable evidence");
+Check(DeviceReview.Build(before,new[]{WindowsSecurityStatus.Interpret("Antivirus",0,0)},false,false,null).Count==0,"ordinary snapshot produces no unsupported threat verdict");
+if (OperatingSystem.IsWindows()) {
+    var folder=Path.Combine(Path.GetTempPath(),"sentinel-storage-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(folder);
+    try {
+        File.WriteAllBytes(Path.Combine(folder,"a.bin"),new byte[100]);
+        File.WriteAllBytes(Path.Combine(folder,"b.bin"),Enumerable.Repeat((byte)1,100).ToArray());
+        File.WriteAllBytes(Path.Combine(folder,"small.bin"),new byte[10]);
+        Directory.CreateDirectory(Path.Combine(folder,"nested"));
+        File.WriteAllBytes(Path.Combine(folder,"nested","large.bin"),new byte[1000]);
+        var audit=StorageAudit.Inspect(folder);
+        Check(audit.Complete && audit.FilesObserved==3 && audit.ObservedBytes==210 && audit.Skipped==1,"real scoped metadata excludes subfolders");
+        Check(audit.Entries[0].Bytes==100 && audit.Entries.Take(2).All(x=>x.SameSizeCandidates==1) &&
+            audit.Entries.Last().SameSizeCandidates==0,"largest-first metadata and same-size candidates");
+        Check(File.ReadAllBytes(Path.Combine(folder,"b.bin")).All(x=>x==1),"storage inspection changes no content");
+        using var canceled=new CancellationTokenSource(); canceled.Cancel();
+        Check(!StorageAudit.Inspect(folder,canceled.Token).Complete,"cancelled storage scan not a complete result");
+        Check(!StorageAudit.Inspect(Path.GetPathRoot(folder)!).Complete,"drive root refused");
+        Check(!StorageAudit.Inspect(Path.Combine(folder,"missing")).Complete,"missing folder refused");
+        for (int i=0;i<260;i++) File.WriteAllText(Path.Combine(folder,$"fixture-{i}.txt"),"x");
+        Check(StorageAudit.Inspect(folder).Entries.Count==StorageAudit.DisplayLimit,"storage result display cap");
+    } finally { Directory.Delete(folder,true); }
+} else Check(!StorageAudit.Inspect(".").Complete,"unsupported storage API unavailable");
+
+// Deterministic adversarial-input regression; not a security audit or malware benchmark.
+var rng = new Random(20261202);
+for (int i=0;i<1500;i++) {
+    var randomBytes=new byte[rng.Next(0,512)]; rng.NextBytes(randomBytes);
+    CheckBounded(TcpOwnerReader.Parse(randomBytes,false),i);
+    CheckBounded(TcpOwnerReader.Parse(randomBytes,true),i);
+    _=DeviceHistory.Decode(randomBytes);
+    _=UpdateDiscovery.Parse(System.Text.Encoding.UTF8.GetString(randomBytes),new Version(0,1,0));
+}
+Console.WriteLine("PASS 1500 malformed inputs across TCP, history and update parsers");
+static void CheckBounded(Probe<ConnectionInfo> probe,int index) {
+    if(probe.Items.Count>10000) throw new Exception($"Unbounded native parser at fixture {index}");
+}
+var stressClock=System.Diagnostics.Stopwatch.StartNew();
+var stressTimeline=new SessionTimeline();
+var stressHistory=new DeviceHistory();
+Snapshot? previousStress=null;
+for (int i=0;i<30;i++) {
+    var observed=SnapshotReader.Capture();
+    if (observed.Processes.Items.Count>10000 || observed.Connections.Items.Count>10000 ||
+        observed.Applications.Items.Count>10000) throw new Exception("Unbounded real snapshot");
+    stressTimeline.Add(previousStress,observed);
+    stressHistory.Add(observed);
+    previousStress=observed;
+}
+Check(stressTimeline.Entries.Count<=SessionTimeline.Limit && stressHistory.Points.Count<=DeviceHistory.Limit,
+    "30 repeated real acquisitions retain bounded history and timeline");
+Console.WriteLine($"MEASURE 30 real snapshot acquisitions: {stressClock.Elapsed.TotalSeconds:F2}s on this runner; not a long-duration stability or memory leak test.");
+
+if (OperatingSystem.IsWindows()) {
+    var batchRoot=Path.Combine(Path.GetTempPath(),"sentinel-batch-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(batchRoot);
+    try {
+        var aDir=Directory.CreateDirectory(Path.Combine(batchRoot,"a")).FullName;
+        var bDir=Directory.CreateDirectory(Path.Combine(batchRoot,"b")).FullName;
+        var target=Directory.CreateDirectory(Path.Combine(batchRoot,"target")).FullName;
+        var a=Path.Combine(aDir,"a.txt"); var b=Path.Combine(bDir,"b.txt");
+        File.WriteAllText(a,"one"); File.WriteAllText(b,"two");
+        var copied=BatchRecovery.Create(new[]{a,b},target);
+        Check(copied.Files.Count==2 && copied.Files.All(x=>x.Verified),"actual batch copy verifies two files");
+        Check(File.ReadAllText(Path.Combine(target,"a.txt"))=="one" && File.ReadAllText(Path.Combine(target,"b.txt"))=="two","batch contents match");
+        Check(BatchRecovery.Create(new[]{a,b},target).Files.Count==0,"batch preflight refuses existing destinations");
+        var duplicateName=Path.Combine(bDir,"a.txt"); File.WriteAllText(duplicateName,"other");
+        var fresh=Directory.CreateDirectory(Path.Combine(batchRoot,"fresh")).FullName;
+        Check(BatchRecovery.Create(new[]{a,duplicateName},fresh).Files.Count==0 && !Directory.EnumerateFileSystemEntries(fresh).Any(),"batch duplicate filenames refused before writes");
+        using var canceledBatch=new CancellationTokenSource(); canceledBatch.Cancel();
+        Check(BatchRecovery.Create(new[]{a,b},fresh,canceledBatch.Token).Files.Count==0 && !Directory.EnumerateFileSystemEntries(fresh).Any(),"cancelled batch makes no copies");
+        Check(BatchRecovery.Create(Enumerable.Repeat(a,17).ToArray(),fresh).Files.Count==0,"batch file count cap");
+        var missing=Path.Combine(bDir,"missing.txt");
+        var partialBatch=BatchRecovery.Create(new[]{a,missing,b},fresh);
+        Check(partialBatch.Files.Count==2 && partialBatch.Files[0].Verified && !partialBatch.Files[1].Verified &&
+            File.Exists(Path.Combine(fresh,"a.txt")) && !File.Exists(Path.Combine(fresh,"b.txt")),"batch failure stops and preserves previous successful copy");
+    } finally { Directory.Delete(batchRoot,true); }
+} else Check(BatchRecovery.Create(new[]{"example.txt"},".").Files.Count==0,"batch unsupported platform unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

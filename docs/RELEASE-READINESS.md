@@ -18,3 +18,5 @@ This checklist distinguishes implemented code from independent validation. Do no
 Build and run CI on the exact release commit. A successful CI run is evidence only for the tests it actually executes. The unsigned setup artifact is a development preview. No production release until the relevant gates are satisfied.
 
 External blockers: provision an actual trusted code-signing identity controlled by the publisher; obtain independent security review and access to representative Windows client machines. Do not bypass security settings or self-sign to pretend publisher trust. Do not claim malware detection effectiveness without independent, representative evaluation.
+
+Signed-update verification foundation: detached ECDSA P-256 manifest signatures, independently supplied public key, strict product/version/size/hash checks and bounded package verification. Test keys are ephemeral fixtures only. No production key is embedded; downloading and installation remain disabled. Publisher key provisioning, rotation, revocation, Authenticode, and rollback-safe installation are outstanding.

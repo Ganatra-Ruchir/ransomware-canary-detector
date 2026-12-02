@@ -96,8 +96,27 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(temp, true); }
 } else Check(!FileIntegrity.ReviewSelectedFile("example.txt").Success, "unsupported file review marked unavailable");
 
+var ownerNet = P(new ConnectionInfo("127.0.0.1:1","127.0.0.1:2","Established",42));
+Check(PassportReader.Correlate(P(p1),ownerNet,P(p1)).Single().ObservedTcpEndpoints == 1,"stable identity correlated with TCP");
+Check(PassportReader.Correlate(P(p1),ownerNet,P(p2)).Single().ObservedTcpEndpoints is null,"reused PID never correlated");
+Check(PassportReader.Correlate(P(p1,p1),ownerNet,P(p1)).Single().ObservedTcpEndpoints is null,"ambiguous identity not correlated");
+Check(PassportReader.Correlate(P(p1),P<ConnectionInfo>(),P(p1)).Single().ObservedTcpEndpoints == 0,"complete empty TCP snapshot reports zero");
+var partialNet = new Probe<ConnectionInfo>(ownerNet.Items,"partial",false);
+Check(PassportReader.Correlate(P(p1),partialNet,P(p1)).Single().ObservedTcpEndpoints == 1 && PassportReader.Correlate(P(p1),partialNet,P(p1)).Single().Evidence.Contains("lower bound"),"partial network retains observed lower bound");
+Check(PassportReader.Correlate(P(p1),new Probe<ConnectionInfo>(Array.Empty<ConnectionInfo>(),"partial",false),P(p1)).Single().ObservedTcpEndpoints is null,"partial empty network not zero");
+Check(PassportReader.Correlate(P(p1),P(new ConnectionInfo("a","b","Unknown")),P(p1)).Single().ObservedTcpEndpoints is null,"unattributed network cannot infer zero");
+var timeline = new SessionTimeline();
+timeline.Add(null,before);
+timeline.Add(before,after);
+Check(timeline.Entries.Count == 5 && timeline.Entries.Any(x=>x.Action=="Changed entry"),"timeline retains snapshot and comparison evidence");
+for(var i=0;i<SessionTimeline.Limit;i++) timeline.Add(null,before);
+Check(timeline.Entries.Count==SessionTimeline.Limit && timeline.Discarded==5,"timeline bounded and eviction counted");
+timeline.Clear();
+Check(timeline.Entries.Count==0 && timeline.Discarded==0,"timeline clear");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");
+Check(live.Passports?.Any(x=>x.Pid==Environment.ProcessId)==true,"current process passport observed");
 if (!OperatingSystem.IsWindows()) Check(!live.Applications.Complete, "unsupported Windows registry marked unknown");
 Console.WriteLine("All Sentinel checks completed. This is not a malware benchmark.");

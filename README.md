@@ -15,7 +15,7 @@ dotnet run --project Sentinel.Desktop
 dotnet run --project Sentinel.Tests -c Release
 ```
 
-Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an installer or verified release; use only in a trusted test environment after reviewing the source and CI. Do not disable Windows security to run it.
+Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC-Setup.exe` with an installation wizard, shortcuts and tracked uninstall. Both are unsigned development artifacts, not trusted releases. See [Windows distribution](installer/README.md) for build, lifecycle tests, opt-in release checks and publisher signing requirements. Do not disable Windows security to run them.
 
 ## Working in the first foundation
 
@@ -36,7 +36,7 @@ Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an 
 | Recovery | Verified copy or restore of one selected local file to a new path, 64 MiB cap, never overwrite; not full-system backup |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
-The UI does not request administrator access, store snapshots on disk or transmit telemetry. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.
+The UI does not request administrator access, store snapshots on disk or transmit telemetry. Optional update discovery contacts GitHub only after explicit opt-in; automatic installation remains disabled. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.
 
 ## Architecture
 

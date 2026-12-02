@@ -28,7 +28,8 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Storage | Capacity and available space for ready fixed drives |
 | File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
 | Passports | Process instances correlated by PID and start time across a bracketed TCP observation; executable identity not verified |
-| Timeline | Last 500 session snapshot and comparison records, clearable; no disk persistence |
+| Timeline | Last 500 session snapshot and comparison records, clearable; detailed events remain in memory |
+| Device history | Last 120 aggregate snapshots, explicitly save to a new local JSON file and import; origin not authenticated |
 | Signature review | User-selected EXE/DLL, local Windows embedded Authenticode policy check; no live revocation or catalog coverage |
 | Folders | Opt-in nonrecursive selected-folder metadata observation, event type policy, stop and clear, bounded history; no blocking |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
@@ -36,7 +37,7 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Recovery | Verified copy or restore of one selected local file to a new path, 64 MiB cap, never overwrite; not full-system backup |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
-The UI does not request administrator access, store snapshots on disk or transmit telemetry. Optional update discovery contacts GitHub only after explicit opt-in; automatic installation remains disabled. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.
+The UI does not request administrator access, automatically store snapshots on disk or transmit telemetry. Optional update discovery contacts GitHub only after explicit opt-in; automatic installation remains disabled. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.
 
 ## Architecture
 

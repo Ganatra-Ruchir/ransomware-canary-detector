@@ -6,6 +6,9 @@ public partial class MainWindow : Window
 {
     private Snapshot? current, baseline;
     private bool capturing;
+    private readonly SessionTimeline timeline = new();
+    private void ClearTimeline(object sender, RoutedEventArgs e) { timeline.Clear(); RenderTimeline(); }
+    private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; }
     public MainWindow() => InitializeComponent();
     private async void OnLoaded(object sender, RoutedEventArgs e) => await Capture();
     private async void Refresh(object sender, RoutedEventArgs e) => await Capture();
@@ -23,6 +26,9 @@ public partial class MainWindow : Window
         CaptureStatus.Text = "Reading supported system information…";
         try {
             var result = await Task.Run(SnapshotReader.Capture);
+            timeline.Add(current, result);
+            RenderTimeline();
+            PassportGrid.ItemsSource = result.Passports;
             current = result;
             AppsGrid.ItemsSource = result.Applications.Items; ProcessGrid.ItemsSource = result.Processes.Items;
             NetworkGrid.ItemsSource = result.Connections.Items; DriveGrid.ItemsSource = result.Drives.Items;

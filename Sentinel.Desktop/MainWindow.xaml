@@ -15,7 +15,7 @@
                 <Button x:Name="BaselineButton" Content="Save session baseline" Click="SaveBaseline" IsEnabled="False" AutomationProperties.Name="Save current snapshot as session baseline"/>
                 <Button x:Name="RefreshButton" Content="Refresh snapshot" Click="Refresh" Style="{StaticResource Primary}"/>
             </StackPanel>
-            <StackPanel><TextBlock Text="Sentinel PC" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Device intelligence · Read-only preview" Foreground="#53666F" Margin="0,3,0,0"/></StackPanel>
+            <StackPanel><TextBlock Text="Sentinel PC" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Device intelligence · User-controlled preview" Foreground="#53666F" Margin="0,3,0,0"/></StackPanel>
         </DockPanel>
         <Border Grid.Row="1" Background="#E2EFED" CornerRadius="8" Padding="14,10" Margin="0,0,0,15">
             <TextBlock x:Name="CaptureStatus" Text="No snapshot yet. Reading supported system information…" AutomationProperties.Name="Snapshot status"/>
@@ -66,6 +66,20 @@
                             </StackPanel>
                         </Border>
 
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Recovery">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Verified backup and recovery" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Create a verified copy of one selected local file up to 64 MiB, or restore a backup into a new destination. Sentinel never replaces an existing file. This is not a full-system backup." Margin="0,6,0,16"/>
+                        <TextBlock Text="Expected SHA-256 (optional; for a known original or backup)" FontWeight="SemiBold"/>
+                        <TextBox x:Name="CopyExpectedHash" MaxLength="64" Padding="8" Margin="0,5,0,12" AutomationProperties.Name="Expected backup fingerprint"/>
+                        <Button x:Name="CopyButton" Content="Choose source and new destination" Click="CreateVerifiedCopy" Style="{StaticResource Primary}" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="CopyStatus" Text="No copy requested" FontWeight="SemiBold" Margin="0,16,0,5"/>
+                        <TextBlock x:Name="CopyHash" Margin="0,5,0,8"/>
+                        <TextBlock Text="A matching SHA-256 verifies bytes, not malware safety or all filesystem metadata. Use a separate trusted backup device for disaster recovery." Foreground="#53666F"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

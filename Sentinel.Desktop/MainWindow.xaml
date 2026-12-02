@@ -122,6 +122,19 @@
                         <TextBlock x:Name="CopyStatus" Text="No copy requested" FontWeight="SemiBold" Margin="0,16,0,5"/>
                         <TextBlock x:Name="CopyHash" Margin="0,5,0,8"/>
                         <TextBlock Text="A matching SHA-256 verifies bytes, not malware safety or all filesystem metadata. Use a separate trusted backup device for disaster recovery." Foreground="#53666F"/>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Multiple files" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Copy or restore up to 16 explicitly selected files (64 MiB each) to a new destination set. Stops on failure; no existing files are overwritten or automatically deleted." Margin="0,6,0,10"/>
+                                <WrapPanel><Button x:Name="BatchCopyButton" Content="Choose files and destination" Click="CreateBatchCopy" Style="{StaticResource Primary}"/><Button x:Name="BatchCancel" Content="Cancel between files" Click="CancelBatchCopy" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="BatchStatus" Text="No batch requested" Margin="0,10,0,8"/>
+                                <DataGrid x:Name="BatchGrid" MaxHeight="250" MinHeight="80" AutomationProperties.Name="Batch copy verification results"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="File" Binding="{Binding Name}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                                    <DataGridTextColumn Header="Verified" Binding="{Binding Verified}" Width="*"/>
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

@@ -44,10 +44,23 @@ public sealed class SessionTimeline
         foreach (var change in SnapshotDiff.Compare(previous, next))
             Append(new(next.CapturedAt, change.Category, change.Action, change.Name, change.Detail));
     }
+    private readonly Dictionary<string,string> monitorStates = new(StringComparer.Ordinal);
+    // State transitions only. Never retain selected paths or file names here.
+    public bool ObserveMonitor(string area, string state, DateTimeOffset at)
+    {
+        if (area is not ("Canary" or "Folder" or "Periodic snapshots") ||
+            state is not ("Started" or "Stopped" or "Match" or "Changed" or "Unavailable" or "Coverage incomplete"))
+            throw new ArgumentException("Unsupported monitoring observation");
+        if (monitorStates.TryGetValue(area,out var previous) && previous == state) return false;
+        monitorStates[area] = state;
+        Append(new(at.ToUniversalTime(),area,state,"Selected scope",
+            "Session state observation only; cause and responsible process not established."));
+        return true;
+    }
     private void Append(TimelineEntry row)
     {
         if (entries.Count == Limit) { entries.Dequeue(); if (Discarded < int.MaxValue) Discarded++; }
         entries.Enqueue(row);
     }
-    public void Clear() { entries.Clear(); Discarded = 0; }
+    public void Clear() { entries.Clear(); monitorStates.Clear(); Discarded = 0; }
 }

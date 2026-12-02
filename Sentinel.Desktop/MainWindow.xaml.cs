@@ -16,8 +16,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); batchCancellation?.Cancel(); processReviewGeneration++; };
+        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); batchCancellation?.Cancel(); duplicateCancellation?.Cancel(); messageGeneration++; processReviewGeneration++; };
         canaryTimer.Tick += CheckCanary;
+        snapshotTimer.Tick += async (_, _) => await Capture(true);
+        Closed += (_, _) => { snapshotTimer.Stop(); snapshotGeneration++; };
         updateTimer.Tick += async (_, _) => await CheckUpdates();
         Closed += (_, _) => { updateTimer.Stop(); updateConsent?.Cancel(); updateConsent?.Dispose(); updateConsent = null; };
         folderTimer.Tick += (_, _) => RenderFolderWatch();
@@ -33,14 +35,15 @@ public partial class MainWindow : Window
         ChangesGrid.ItemsSource = Array.Empty<Change>();
         BaselineStatus.Text = $"Baseline saved in this session: {baseline.CapturedAt:yyyy-MM-dd HH:mm:ss} UTC. Refresh to compare.";
     }
-    private async Task Capture()
+    private async Task Capture(bool periodic = false)
     {
-        if (capturing) return;
+        if (capturing || windowClosed || (periodic && !snapshotTimer.IsEnabled)) return;
+        var generation = snapshotGeneration;
         capturing = true; RefreshButton.IsEnabled = false; BaselineButton.IsEnabled = false;
         CaptureStatus.Text = "Reading supported system information…";
         try {
             var capture = await Task.Run(() => (Snapshot: SnapshotReader.Capture(), Security: WindowsSecurityStatus.Capture()));
-            if (windowClosed) return;
+            if (windowClosed || (periodic && generation != snapshotGeneration)) return;
             var result = capture.Snapshot;
             securityEvidence = capture.Security;
             SecurityGrid.ItemsSource = securityEvidence;
@@ -64,9 +67,9 @@ public partial class MainWindow : Window
             }
             CaptureStatus.Text = $"Last snapshot: {result.CapturedAt:yyyy-MM-dd HH:mm:ss} UTC · not continuous protection";
         } catch (Exception) {
-            CaptureStatus.Text = "Snapshot failed. Previous values, if any, are stale; refresh to retry.";
+            if (!windowClosed && (!periodic || generation == snapshotGeneration)) CaptureStatus.Text = "Snapshot failed. Previous values, if any, are stale; refresh to retry.";
         } finally {
-            capturing = false; RefreshButton.IsEnabled = true; BaselineButton.IsEnabled = current is not null;
+            capturing = false; if (!windowClosed) { RefreshButton.IsEnabled = true; BaselineButton.IsEnabled = current is not null; }
         }
     }
     private string? reviewedHash;
@@ -128,7 +131,7 @@ public partial class MainWindow : Window
             CanaryAlert.Text = "No difference observed yet";
             RenderReview();
             CanaryStop.IsEnabled = true;
-            canaryTimer.Start();
+            canaryTimer.Start(); RecordMonitor("Canary","Started");
         }
         catch (Exception) { CanaryStatus.Text = "Cannot establish baseline."; }
         finally { canaryBusy = false; CanaryStart.IsEnabled = canary is null; }
@@ -144,13 +147,14 @@ public partial class MainWindow : Window
             if (generation != canaryGeneration) return;
             var observed = session.Observe(result, DateTimeOffset.UtcNow);
             canaryUnavailable = observed.State == "Unavailable";
+            RecordMonitor("Canary", observed.State);
             CanaryStatus.Text = $"{observed.At:HH:mm:ss} UTC · {observed.State} · {observed.Detail}";
             if (session.ChangedObserved) CanaryAlert.Text = "Change observed — review this test file. Not a ransomware verdict.";
             else if (observed.State == "Unavailable") CanaryAlert.Text = "Coverage unavailable — no integrity conclusion.";
             else CanaryAlert.Text = "No difference observed yet";
             RenderReview();
         }
-        catch (Exception) { if (generation == canaryGeneration) { canaryUnavailable = true; CanaryStatus.Text = "Check failed; integrity unknown."; RenderReview(); } }
+        catch (Exception) { if (generation == canaryGeneration) { canaryUnavailable = true; RecordMonitor("Canary","Unavailable"); CanaryStatus.Text = "Check failed; integrity unknown."; RenderReview(); } }
         finally { canaryBusy = false; CanaryStart.IsEnabled = canary is null; }
     }
     private void StopCanary(object sender, RoutedEventArgs e)
@@ -158,7 +162,7 @@ public partial class MainWindow : Window
         canaryTimer.Stop(); canaryGeneration++; canary = null; canaryPath = null;
         CanaryFile.Text = "No active file"; CanaryStatus.Text = "Monitoring stopped";
         CanaryStop.IsEnabled = false; CanaryStart.IsEnabled = !canaryBusy;
-        canaryUnavailable = false; RenderReview();
+        canaryUnavailable = false; RecordMonitor("Canary","Stopped"); RenderReview();
     }
     private async void ReviewSignature(object sender, RoutedEventArgs e)
     {
@@ -229,7 +233,7 @@ public partial class MainWindow : Window
             FolderScope.Text = dialog.FolderName;
             FolderStart.IsEnabled = false; FolderStop.IsEnabled = true;
             FolderNames.IsEnabled = false; FolderWrites.IsEnabled = false;
-            folderTimer.Start(); RenderFolderWatch();
+            folderTimer.Start(); RecordMonitor("Folder","Started"); RenderFolderWatch();
         }
         catch (Exception) { FolderStatus.Text = "Cannot observe this folder. Check local path and access."; }
     }
@@ -238,6 +242,8 @@ public partial class MainWindow : Window
         if (folderSession is null) return;
         var state = folderSession.Snapshot();
         FolderGrid.ItemsSource = state.Events;
+        if (state.CoverageLost || state.Discarded > 0) RecordMonitor("Folder","Coverage incomplete");
+        RenderReview();
         FolderStatus.Text = $"Observing · {state.Events.Count} retained events · {state.Discarded} discarded" +
             (state.CoverageLost ? " · Coverage lost; events may be missing" : " · Best-effort observation");
     }
@@ -248,7 +254,7 @@ public partial class MainWindow : Window
         FolderStatus.Text = "Stopped; session events cleared";
         FolderStart.IsEnabled = true; FolderStop.IsEnabled = false;
         FolderNames.IsEnabled = true; FolderWrites.IsEnabled = true;
-        RenderReview();
+        RecordMonitor("Folder","Stopped"); RenderReview();
     }
     private readonly System.Windows.Threading.DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private CancellationTokenSource? updateConsent;
@@ -450,5 +456,85 @@ public partial class MainWindow : Window
         }
     }
     private void CancelBatchCopy(object sender, RoutedEventArgs e) => batchCancellation?.Cancel();
+    private CancellationTokenSource? duplicateCancellation;
+    private async void InspectDuplicates(object sender, RoutedEventArgs e)
+    {
+        if (duplicateCancellation is not null) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose 2 to 16 files to compare", CheckFileExists = true, Multiselect = true };
+        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.FileNames.Length is < 2 or > DuplicateReview.MaxFiles) { DuplicateStatus.Text = "Choose 2 to 16 files."; return; }
+        if (MessageBox.Show(this,"Read the selected files, up to 16 MiB each, to compare SHA-256 fingerprints? No files will be changed or deleted.","Confirm file comparison",MessageBoxButton.YesNo,MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        using var cancel = new CancellationTokenSource();
+        duplicateCancellation = cancel;
+        DuplicateStart.IsEnabled = false; DuplicateCancel.IsEnabled = true;
+        DuplicateGrid.ItemsSource = Array.Empty<DuplicateRow>();
+        DuplicateStatus.Text = "Comparing selected files…";
+        try
+        {
+            var result = await Task.Run(() => DuplicateReview.Inspect(dialog.FileNames,cancel.Token));
+            if (windowClosed) return;
+            DuplicateGrid.ItemsSource = result.Rows; DuplicateStatus.Text = result.Status;
+        }
+        catch (Exception) { if (!windowClosed) DuplicateStatus.Text = "Comparison failed; no conclusion."; }
+        finally { duplicateCancellation = null; if (!windowClosed) { DuplicateStart.IsEnabled = true; DuplicateCancel.IsEnabled = false; } }
+    }
+    private void CancelDuplicates(object sender,RoutedEventArgs e) => duplicateCancellation?.Cancel();
+    private void ClearDuplicates(object sender,RoutedEventArgs e)
+    {
+        if (duplicateCancellation is not null) return;
+        DuplicateGrid.ItemsSource = Array.Empty<DuplicateRow>(); DuplicateStatus.Text = "No files compared";
+    }
+    private bool importingMessage;
+    private int messageGeneration;
+    private async void ImportMessage(object sender,RoutedEventArgs e)
+    {
+        if (importingMessage) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Select a plain text message or simple EML", Filter = "Message files (*.txt;*.eml)|*.txt;*.eml", CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this,"Read this selected file locally and replace the message text if supported? Do not import confidential passwords or codes. Attachments and HTML are unsupported.","Confirm message import",MessageBoxButton.YesNo,MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var generation = ++messageGeneration;
+        importingMessage = true; MessageImportButton.IsEnabled = false;
+        MessageStatus.Text = "Reading selected message file…";
+        MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
+        try
+        {
+            var result = await Task.Run(() => MessageImport.ReadSelected(dialog.FileName));
+            if (windowClosed || generation != messageGeneration) return;
+            if (result.Text is not null) MessageText.Text = result.Text;
+            MessageStatus.Text = result.Status;
+        }
+        catch (Exception) { if (!windowClosed && generation == messageGeneration) MessageStatus.Text = "Message import failed."; }
+        finally { importingMessage = false; if (!windowClosed) MessageImportButton.IsEnabled = true; }
+    }
+    private void MessageEdited(object sender,System.Windows.Controls.TextChangedEventArgs e)
+    {
+        messageGeneration++;
+        if (MessageFindings is null || MessageStatus is null) return;
+        MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
+        MessageStatus.Text = "Text changed; review again.";
+    }
+    private readonly System.Windows.Threading.DispatcherTimer snapshotTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private int snapshotGeneration;
+    private void RecordMonitor(string area, string state)
+    {
+        if (!windowClosed && timeline.ObserveMonitor(area,state,DateTimeOffset.UtcNow)) RenderTimeline();
+    }
+    private void TogglePeriodicSnapshots(object sender,RoutedEventArgs e)
+    {
+        snapshotGeneration++;
+        if (PeriodicOptIn.IsChecked == true)
+        {
+            snapshotTimer.Start();
+            PeriodicStatus.Text = "On · snapshot every minute while this window is open; not real-time protection.";
+            RecordMonitor("Periodic snapshots","Started");
+        }
+        else
+        {
+            snapshotTimer.Stop();
+            PeriodicStatus.Text = "Off · only manual refresh. An in-flight periodic observation is discarded.";
+            RecordMonitor("Periodic snapshots","Stopped");
+            if (capturing && current is not null) CaptureStatus.Text = $"Last snapshot: {current.CapturedAt:yyyy-MM-dd HH:mm:ss} UTC · periodic capture stopped";
+        }
+    }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

@@ -25,15 +25,15 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Applications | Read-only registry uninstall entries, declared version and publisher |
 | Processes | Names, PIDs, working sets and start times where accessible |
 | Internet | TCP endpoints, state and Windows-reported owner PID (IPv4/IPv6); no verified executable identity |
-| Storage | Fixed-drive space, bounded selected-folder metadata review and same-size candidates; no cleanup or duplicate-content claim |
+| Storage | Fixed-drive space, bounded selected-folder metadata review and same-size candidates and explicitly selected SHA-256 comparison; no automatic cleanup |
 | File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
 | Passports | Process instances correlated by PID and start time across a bracketed TCP observation; executable identity not verified |
-| Timeline | Last 500 session snapshot and comparison records, clearable; detailed events remain in memory |
+| Timeline | Last 500 session snapshot, comparison and monitor transition records, clearable; detailed events remain in memory |
 | Device history | Last 120 aggregate snapshots, explicitly save to a new local JSON file and import; origin not authenticated |
 | Signature review | User-selected EXE/DLL, local Windows embedded Authenticode policy check; no live revocation or catalog coverage |
 | Folders | Opt-in nonrecursive selected-folder metadata observation, event type policy, stop and clear, bounded history; no blocking |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
-| Message review | Local user-pasted text, explainable credential/payment/pressure and link indicators; no email account access, network lookup or trained classifier |
+| Message review | Local user-pasted text or selected UTF-8 TXT / restricted plain-text EML, explainable credential/payment/pressure and link indicators; no email account access, network lookup or trained classifier |
 | Recovery | Verified copy or restore of one file or up to 16 selected files (64 MiB each); never overwrite; not full-system backup |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
@@ -69,3 +69,5 @@ Select a process in Passports and explicitly approve inspection. Windows is quer
 ## Release readiness
 
 See [release checklist](docs/RELEASE-READINESS.md) for verified scope and outstanding gates. This preview is not a production antivirus.
+
+Opt-in periodic snapshots run once per minute while the window is open. Stopping discards an in-flight periodic result; it is not background protection. The Windows core test suite includes a 60-second acquisition/watcher lifecycle soak with measured resource counts; this is not a long-duration stability claim.

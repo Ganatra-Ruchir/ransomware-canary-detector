@@ -361,6 +361,105 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(batchRoot,true); }
 } else Check(BatchRecovery.Create(new[]{"example.txt"},".").Files.Count==0,"batch unsupported platform unavailable");
 
+var dupHash = new string('A',64);
+var dupRows = DuplicateReview.Group(new[] {
+    new DuplicateRow("one",3,dupHash,"reviewed",0),
+    new DuplicateRow("two",3,dupHash.ToLowerInvariant(),"reviewed",0),
+    new DuplicateRow("different",3,new string('B',64),"reviewed",0),
+    new DuplicateRow("unknown",null,null,"unavailable",0),
+    new DuplicateRow("different size",4,dupHash,"reviewed",0)
+});
+Check(dupRows.Rows.Select(x=>x.MatchingSelectedFiles).SequenceEqual(new[]{1,1,0,0,0}) && dupRows.Status.Contains("Partial"),"duplicate grouping uses size and valid matching fingerprints, not missing evidence");
+byte[] MsgBytes(string s) => System.Text.Encoding.UTF8.GetBytes(s);
+Check(MessageImport.Parse(MsgBytes("Hello, plain text"),false).Text=="Hello, plain text","plain UTF8 message import");
+var eml = "From: sender@example.com\r\nReceived: first\r\nReceived: second\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nUrgent: send your password";
+var imported = MessageImport.Parse(MsgBytes(eml),true);
+Check(imported.Text=="Urgent: send your password" && imported.Status.Contains("not verified"),"EML plain body only, no sender trust inference");
+Check(MessageReview.Analyze(imported.Text).Findings.Any(x=>x.Indicator=="Possible credential request"),"imported message review integration");
+Check(MessageImport.Parse(MsgBytes("Content-Type: text/html\n\n<html>text</html>"),true).Text is null,"HTML email refused");
+Check(MessageImport.Parse(MsgBytes("Content-Type: multipart/mixed; boundary=x\n\nbody"),true).Text is null,"multipart attachment email refused");
+Check(MessageImport.Parse(MsgBytes("Content-Transfer-Encoding: base64\n\nYWJj"),true).Text is null,"encoded MIME refused");
+Check(MessageImport.Parse(MsgBytes("Content-Type: text/plain\nContent-Type: text/html\n\nbody"),true).Text is null,"ambiguous MIME refused");
+Check(MessageImport.Parse(MsgBytes("Content-Disposition: attachment\n\nbody"),true).Text is null,"attachment disposition refused");
+Check(MessageImport.Parse(MsgBytes("From: x\n folded\n\nbody"),true).Text is null,"folded headers refused");
+Check(MessageImport.Parse(new byte[]{0xff,0xfe},false).Text is null,"invalid UTF8 refused");
+Check(MessageImport.Parse(MsgBytes("test\0"),false).Text is null,"control characters refused");
+Check(MessageImport.Parse(new byte[MessageImport.MaxBytes+1],false).Text is null,"oversized import refused");
+Check(MessageImport.Parse(MsgBytes(new string('x',MessageReview.MaxChars+1)),false).Text is null,"message review character limit preserved");
+if (OperatingSystem.IsWindows()) {
+    var selectedRoot=Path.Combine(Path.GetTempPath(),"sentinel-selected-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(selectedRoot);
+    try {
+        var aa=Path.Combine(selectedRoot,"a.txt");
+        var bb=Path.Combine(selectedRoot,"b.txt");
+        var cc=Path.Combine(selectedRoot,"c.txt");
+        File.WriteAllText(aa,"abc"); File.WriteAllText(bb,"abc"); File.WriteAllText(cc,"xyz");
+        var comparison=DuplicateReview.Inspect(new[]{aa,bb,cc});
+        Check(comparison.Rows.Select(x=>x.MatchingSelectedFiles).SequenceEqual(new[]{1,1,0}),"real selected file comparison distinguishes equal size from equal bytes");
+        Check(DuplicateReview.Inspect(new[]{aa,aa}).Rows.Count==0,"same selected path refused");
+        Check(DuplicateReview.Inspect(new[]{aa,Path.Combine(selectedRoot,"missing.txt")}).Status.Contains("Partial"),"missing file makes comparison partial");
+        using var canceledSelection=new CancellationTokenSource(); canceledSelection.Cancel();
+        Check(DuplicateReview.Inspect(new[]{aa,bb},canceledSelection.Token).Rows.Count==0,"cancelled comparison has no conclusion");
+        var emlPath=Path.Combine(selectedRoot,"email.eml");
+        File.WriteAllText(emlPath,eml);
+        Check(MessageImport.ReadSelected(emlPath).Text==imported.Text,"actual selected EML file import");
+        Check(MessageImport.ReadSelected(aa).Text=="abc","actual selected TXT file import");
+        Check(MessageImport.ReadSelected(aa+":stream").Text is null,"alternate message stream refused");
+        Check(File.ReadAllText(aa)=="abc" && File.ReadAllText(bb)=="abc" && File.ReadAllText(cc)=="xyz","selected comparison does not change content");
+    } finally { Directory.Delete(selectedRoot,true); }
+}
+
+var monitorTimeline=new SessionTimeline();
+var monitorNow=DateTimeOffset.UtcNow;
+Check(monitorTimeline.ObserveMonitor("Canary","Started",monitorNow),"monitor start recorded");
+Check(monitorTimeline.ObserveMonitor("Canary","Changed",monitorNow),"canary state transition recorded");
+Check(!monitorTimeline.ObserveMonitor("Canary","Changed",monitorNow),"repeated canary state not duplicated");
+Check(monitorTimeline.ObserveMonitor("Folder","Coverage incomplete",monitorNow),"folder coverage loss recorded separately");
+Check(monitorTimeline.Entries.Count==3 && monitorTimeline.Entries.All(x=>x.Name=="Selected scope"),"monitor timeline stores no selected paths");
+monitorTimeline.Clear();
+Check(monitorTimeline.ObserveMonitor("Folder","Coverage incomplete",monitorNow),"timeline clear resets transition deduplication");
+try { monitorTimeline.ObserveMonitor("Unknown","Started",monitorNow); throw new Exception("unknown source accepted"); }
+catch(ArgumentException) { Check(true,"unknown monitor source rejected"); }
+
+// Timed Windows acquisition and watcher lifecycle smoke; record actual resource deltas.
+if (OperatingSystem.IsWindows()) {
+    using var process=System.Diagnostics.Process.GetCurrentProcess();
+    var soakDir=Path.Combine(Path.GetTempPath(),"sentinel-soak-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(soakDir);
+    try {
+        for(int i=0;i<3;i++) { using var warmup=new FolderWatchSession(soakDir,new FolderPolicy(true,true)); _=SnapshotReader.Capture(); }
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); process.Refresh();
+        long initialPrivate=process.PrivateMemorySize64;
+        int initialHandles=process.HandleCount;
+        int peakHandles=initialHandles;
+        var soakClock=System.Diagnostics.Stopwatch.StartNew();
+        int cycles=0;
+        var soakHistory=new DeviceHistory();
+        var soakTimeline=new SessionTimeline();
+        Snapshot? previousSoak=null;
+        while(soakClock.Elapsed < TimeSpan.FromSeconds(60)) {
+            using (var watcher=new FolderWatchSession(soakDir,new FolderPolicy(true,true))) {
+                string fixture=Path.Combine(soakDir,"fixture.txt");
+                File.WriteAllText(fixture,cycles.ToString());
+                if(!System.Threading.SpinWait.SpinUntil(()=>watcher.Snapshot().Events.Count>0,5000))
+                    throw new Exception("No real watcher event during soak");
+                var next=SnapshotReader.Capture();
+                soakHistory.Add(next); soakTimeline.Add(previousSoak,next); previousSoak=next;
+                File.Delete(fixture);
+                if(watcher.Snapshot().Events.Count>FolderWatchSession.Limit) throw new Exception("Unbounded watcher");
+            }
+            cycles++;
+            process.Refresh(); peakHandles=Math.Max(peakHandles,process.HandleCount);
+            System.Threading.Thread.Sleep(250);
+        }
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); process.Refresh();
+        Check(cycles>=10 && soakHistory.Points.Count<=DeviceHistory.Limit && soakTimeline.Entries.Count<=SessionTimeline.Limit,"60-second real Windows acquisition and watcher lifecycle soak");
+        // Broad regression guard, not proof of leak freedom; excludes small runtime/cache variation.
+        Check(process.HandleCount-initialHandles<256,"no gross retained handle growth in short soak");
+        Console.WriteLine($"MEASURE Windows soak: cycles={cycles}; seconds={soakClock.Elapsed.TotalSeconds:F1}; handles before={initialHandles}, peak={peakHandles}, after={process.HandleCount}; private bytes before={initialPrivate}, after={process.PrivateMemorySize64}. Short CI soak only, not production profiling.");
+    } finally { Directory.Delete(soakDir,true); }
+}
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

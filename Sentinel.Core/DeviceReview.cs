@@ -60,7 +60,7 @@ public static class DeviceReview
             if (drive.TotalBytes > 0 && drive.FreeBytes >= 0 && drive.FreeBytes <= drive.TotalBytes &&
                 drive.FreeBytes / (double)drive.TotalBytes < 0.10)
                 result.Add(new("Storage", $"{drive.Name}: less than 10% available to this user", "Review large files and backups. Sentinel does not delete files."));
-        if (!snapshot.Applications.Complete || !snapshot.Processes.Complete || !snapshot.Connections.Complete || !snapshot.Drives.Complete)
+        if (!snapshot.Applications.Complete || !snapshot.Processes.Complete || !snapshot.Connections.Complete || !snapshot.Drives.Complete || snapshot.Udp is { Complete: false })
             result.Add(new("Coverage", "One or more device probes are partial", "Refresh or review unavailable sources; no all-clear verdict."));
         return result;
     }

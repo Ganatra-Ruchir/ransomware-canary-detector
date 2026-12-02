@@ -91,6 +91,12 @@ internal static class Program
         periodic.IsChecked=false; periodic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<TextBlock>(window,"PeriodicStatus").Text.StartsWith("Off"),"periodic observation explicitly stopped");
         Capture(window,Path.Combine(output,"overview.png"));
+        tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Internet"));
+        await Settle(window);
+        Named<TabControl>(window,"NetworkViews").SelectedIndex=1;
+        await Settle(window);
+        Check(Named<TextBlock>(window,"UdpStatus").Text.Contains("endpoints"),"UDP observation coverage rendered");
+        Capture(window,Path.Combine(output,"udp.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Storage"));
         await Settle(window);
         Named<TabControl>(window,"StorageViews").SelectedIndex=1;

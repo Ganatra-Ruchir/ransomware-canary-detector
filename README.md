@@ -24,7 +24,7 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Overview | Actual snapshot counts, reported Windows Security Center provider states, evidence-led review items and explicit partial/unavailable states |
 | Applications | Read-only registry uninstall entries, declared version and publisher |
 | Processes | Names, PIDs, working sets and start times where accessible |
-| Internet | TCP endpoints, state and Windows-reported owner PID (IPv4/IPv6); no verified executable identity |
+| Internet | TCP endpoints/state and UDP bound endpoints, with Windows-reported owner PIDs (IPv4/IPv6); no UDP peer or traffic observation |
 | Storage | Fixed-drive space, bounded selected-folder metadata review and same-size candidates and explicitly selected SHA-256 comparison; no automatic cleanup |
 | File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
 | Passports | Process instances correlated by PID and start time across a bracketed TCP observation; executable identity not verified |

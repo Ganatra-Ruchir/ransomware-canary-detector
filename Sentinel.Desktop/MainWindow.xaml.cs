@@ -56,6 +56,8 @@ public partial class MainWindow : Window
             catch (ArgumentException) { HistoryAction.Text = "Snapshot timestamp or counts outside supported history range."; }
             AppsGrid.ItemsSource = result.Applications.Items; ProcessGrid.ItemsSource = result.Processes.Items;
             NetworkGrid.ItemsSource = result.Connections.Items; DriveGrid.ItemsSource = result.Drives.Items;
+            UdpGrid.ItemsSource = result.Udp?.Items;
+            UdpStatus.Text = result.Udp is null ? "UDP unavailable" : $"{Count(result.Udp)} endpoints · {result.Udp.Status}";
             AppsCount.Text = Count(result.Applications); ProcessCount.Text = Count(result.Processes);
             ConnectionCount.Text = Count(result.Connections); DriveCount.Text = Count(result.Drives);
             AppsStatus.Text = result.Applications.Status; ProcessStatus.Text = result.Processes.Status;

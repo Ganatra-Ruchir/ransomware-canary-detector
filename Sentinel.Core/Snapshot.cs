@@ -11,7 +11,7 @@ public sealed record DriveInfoRow(string Name, long TotalBytes, long FreeBytes);
 public sealed record ConnectionInfo(string Local, string Remote, string State, uint? OwnerPid = null);
 public sealed record Probe<T>(IReadOnlyList<T> Items, string Status, bool Complete);
 public sealed record Snapshot(DateTimeOffset CapturedAt, Probe<ProcessInfo> Processes, Probe<ApplicationInfo> Applications,
-    Probe<DriveInfoRow> Drives, Probe<ConnectionInfo> Connections, IReadOnlyList<ProcessPassport>? Passports = null);
+    Probe<DriveInfoRow> Drives, Probe<ConnectionInfo> Connections, IReadOnlyList<ProcessPassport>? Passports = null, Probe<UdpEndpoint>? Udp = null);
 public sealed record Change(string Category, string Action, string Name, string Detail);
 
 public static class SnapshotReader
@@ -23,9 +23,9 @@ public static class SnapshotReader
     public static Snapshot Capture()
     {
         var applications = Applications(); var drives = Drives();
-        var before = Processes(); var network = Connections(); var after = Processes();
+        var before = Processes(); var network = Connections(); var udp = UdpOwnerReader.Capture(); var after = Processes();
         return new(DateTimeOffset.UtcNow, after, applications, drives, network,
-            PassportReader.Correlate(before, network, after));
+            PassportReader.Correlate(before, network, after), udp);
     }
 
     public static Probe<ProcessInfo> Processes()

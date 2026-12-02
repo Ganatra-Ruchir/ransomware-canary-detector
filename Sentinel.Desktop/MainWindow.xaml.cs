@@ -13,6 +13,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         canaryTimer.Tick += CheckCanary;
+        updateTimer.Tick += async (_, _) => await CheckUpdates();
+        Closed += (_, _) => { updateTimer.Stop(); updateConsent?.Cancel(); updateConsent?.Dispose(); updateConsent = null; };
         folderTimer.Tick += (_, _) => RenderFolderWatch();
         Closed += (_, _) => { folderTimer.Stop(); folderSession?.Dispose(); folderSession = null; };
         Closed += (_, _) => { canaryTimer.Stop(); canaryGeneration++; canary = null; canaryPath = null; };
@@ -228,6 +230,47 @@ public partial class MainWindow : Window
         FolderStatus.Text = "Stopped; session events cleared";
         FolderStart.IsEnabled = true; FolderStop.IsEnabled = false;
         FolderNames.IsEnabled = true; FolderWrites.IsEnabled = true;
+    }
+    private readonly System.Windows.Threading.DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private CancellationTokenSource? updateConsent;
+    private bool updateBusy;
+    private async void ToggleUpdateChecks(object sender, RoutedEventArgs e)
+    {
+        if (UpdateOptIn.IsChecked == true)
+        {
+            updateConsent = new CancellationTokenSource();
+            updateTimer.Start();
+            await CheckUpdates();
+        }
+        else
+        {
+            updateTimer.Stop();
+            updateConsent?.Cancel(); updateConsent?.Dispose(); updateConsent = null;
+            UpdateStatus.Text = "Automatic checks off. No update requests are made.";
+        }
+    }
+    private async Task CheckUpdates()
+    {
+        if (updateBusy || updateConsent is null) return;
+        var token = updateConsent.Token;
+        updateBusy = true;
+        UpdateStatus.Text = "Checking official GitHub release metadata…";
+        try
+        {
+            var version = typeof(MainWindow).Assembly.GetName().Version ?? new Version(0,1,0);
+            var result = await UpdateDiscovery.CheckAsync(version, token);
+            if (!token.IsCancellationRequested)
+                UpdateStatus.Text = result.AvailableVersion is null ? result.Status : $"{result.AvailableVersion}: {result.Status}";
+        }
+        finally
+        {
+            updateBusy = false;
+        }
+    }
+    private void OpenReleasePage(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(UpdateDiscovery.ReleasePage) { UseShellExecute = true }); }
+        catch (Exception) { UpdateStatus.Text = "Cannot open browser. Visit the repository release page manually."; }
     }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

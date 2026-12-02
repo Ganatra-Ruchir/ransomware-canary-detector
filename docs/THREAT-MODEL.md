@@ -15,3 +15,6 @@ Verified backup/recovery is explicitly confirmed by the user and creates one new
 
 
 Folder observation uses an explicitly selected existing local fixed-drive folder and selected event types. It observes immediate child names, not file contents or subfolders. Events are best-effort and bounded to 500; overflow is disclosed. Stop disposes the watcher and clears the UI session. It does not enforce OS protection or prevent writes. Path checks do not establish an adversarial filesystem sandbox.
+
+
+Distribution uses an unsigned, current-user Inno Setup package with an uninstaller. Optional update discovery contacts the repository's fixed HTTPS GitHub API only after explicit session consent; no redirects, account data, or telemetry payload. Remote release metadata is bounded and is not authorization to execute code. Automatic installation is disabled; trusted publisher signing and authenticated update deployment remain unprovisioned. The release verification script fails on unsigned files or a mismatched provisioned publisher certificate pin.

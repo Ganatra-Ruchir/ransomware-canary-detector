@@ -209,6 +209,18 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(dir,true); }
 }
 
+var installedVersion = new Version(0,1,0,0);
+string Release(string tag, bool draft=false, bool pre=false) => System.Text.Json.JsonSerializer.Serialize(new { tag_name=tag, draft, prerelease=pre, html_url="https://example.invalid/untrusted" });
+Check(UpdateDiscovery.Parse(Release("v0.2.0"),installedVersion).AvailableVersion == new Version(0,2,0),"newer stable release discovered");
+Check(UpdateDiscovery.Parse(Release("v0.1.0"),installedVersion).AvailableVersion is null,"same release ignored");
+Check(UpdateDiscovery.Parse(Release("v0.0.9"),installedVersion).AvailableVersion is null,"downgrade ignored");
+Check(UpdateDiscovery.Parse(Release("v0.2.0",pre:true),installedVersion).AvailableVersion is null,"prerelease ignored");
+Check(UpdateDiscovery.Parse(Release("v0.2.0",draft:true),installedVersion).AvailableVersion is null,"draft ignored");
+Check(UpdateDiscovery.Parse(Release("v0.2.0-beta"),installedVersion).AvailableVersion is null,"noncanonical version ignored");
+Check(UpdateDiscovery.Parse("{}",installedVersion).AvailableVersion is null,"missing release metadata rejected");
+Check(UpdateDiscovery.Parse(new string('x',UpdateDiscovery.MaxResponseBytes+1),installedVersion).AvailableVersion is null,"oversized update response rejected");
+Check(UpdateDiscovery.Parse(Release("v0.2.0"),installedVersion).Status.Contains("Automatic installation disabled"),"unsigned update discovery never authorizes installation");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

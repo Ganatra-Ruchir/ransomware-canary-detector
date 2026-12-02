@@ -13,6 +13,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         canaryTimer.Tick += CheckCanary;
+        folderTimer.Tick += (_, _) => RenderFolderWatch();
+        Closed += (_, _) => { folderTimer.Stop(); folderSession?.Dispose(); folderSession = null; };
         Closed += (_, _) => { canaryTimer.Stop(); canaryGeneration++; canary = null; canaryPath = null; };
     }
     private async void OnLoaded(object sender, RoutedEventArgs e) => await Capture();
@@ -190,6 +192,42 @@ public partial class MainWindow : Window
         }
         catch (Exception) { CopyStatus.Text = "Copy failed. Check the destination manually; no automatic cleanup."; }
         finally { CopyButton.IsEnabled = true; }
+    }
+    private FolderWatchSession? folderSession;
+    private readonly System.Windows.Threading.DispatcherTimer folderTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private void StartFolderWatch(object sender, RoutedEventArgs e)
+    {
+        if (folderSession is not null) return;
+        var policy = new FolderPolicy(FolderNames.IsChecked == true, FolderWrites.IsChecked == true);
+        if (!policy.Names && !policy.Modifications) { FolderStatus.Text = "Choose at least one observation type."; return; }
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose one folder to observe", Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this, "Observe immediate child names and selected filesystem events while this window is open? No contents are read, no files are blocked or changed. Stop at any time.", "Confirm folder scope", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        try
+        {
+            folderSession = new FolderWatchSession(dialog.FolderName, policy);
+            FolderScope.Text = dialog.FolderName;
+            FolderStart.IsEnabled = false; FolderStop.IsEnabled = true;
+            FolderNames.IsEnabled = false; FolderWrites.IsEnabled = false;
+            folderTimer.Start(); RenderFolderWatch();
+        }
+        catch (Exception) { FolderStatus.Text = "Cannot observe this folder. Check local path and access."; }
+    }
+    private void RenderFolderWatch()
+    {
+        if (folderSession is null) return;
+        var state = folderSession.Snapshot();
+        FolderGrid.ItemsSource = state.Events;
+        FolderStatus.Text = $"Observing · {state.Events.Count} retained events · {state.Discarded} discarded" +
+            (state.CoverageLost ? " · Coverage lost; events may be missing" : " · Best-effort observation");
+    }
+    private void StopFolderWatch(object sender, RoutedEventArgs e)
+    {
+        folderTimer.Stop(); folderSession?.Dispose(); folderSession = null;
+        FolderGrid.ItemsSource = Array.Empty<FolderEvent>(); FolderScope.Text = "No active folder";
+        FolderStatus.Text = "Stopped; session events cleared";
+        FolderStart.IsEnabled = true; FolderStop.IsEnabled = false;
+        FolderNames.IsEnabled = true; FolderWrites.IsEnabled = true;
     }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

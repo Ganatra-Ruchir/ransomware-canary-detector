@@ -186,6 +186,29 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(root,true); }
 } else Check(!VerifiedCopy.Create("source.txt","destination.txt").Created,"unsupported platform refuses copy");
 
+if (OperatingSystem.IsWindows()) {
+    var dir = Path.Combine(Path.GetTempPath(),"sentinel-folder-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(dir);
+    Directory.CreateDirectory(Path.Combine(dir,"nested"));
+    try {
+        using var watch = new FolderWatchSession(dir,new FolderPolicy(true,false));
+        File.WriteAllText(Path.Combine(dir,"first.txt"),"test");
+        Check(System.Threading.SpinWait.SpinUntil(()=>watch.Snapshot().Events.Any(e=>e.Kind=="Created" && e.Name=="first.txt"),5000),"real Windows folder create observed");
+        File.Move(Path.Combine(dir,"first.txt"),Path.Combine(dir,"renamed.txt"));
+        Check(System.Threading.SpinWait.SpinUntil(()=>watch.Snapshot().Events.Any(e=>e.Kind=="Renamed" && e.Name=="renamed.txt"),5000),"real folder rename observed");
+        File.WriteAllText(Path.Combine(dir,"nested","hidden-test.txt"),"test");
+        File.Delete(Path.Combine(dir,"renamed.txt"));
+        Check(System.Threading.SpinWait.SpinUntil(()=>watch.Snapshot().Events.Any(e=>e.Kind=="Deleted" && e.Name=="renamed.txt"),5000),"real folder deletion observed");
+        Check(watch.Snapshot().Events.All(e=>e.Kind!="Changed" && e.Name!="hidden-test.txt"),"name-only nonrecursive policy");
+        watch.Dispose();
+        var count = watch.Snapshot().Events.Count;
+        File.WriteAllText(Path.Combine(dir,"after-stop.txt"),"test");
+        Check(!watch.Snapshot().Active && watch.Snapshot().Events.Count==count,"stopped watcher retains no new events");
+        try { using var invalid = new FolderWatchSession(dir,new FolderPolicy(false,false)); throw new Exception("empty policy accepted"); }
+        catch(ArgumentException) { Check(true,"empty observation policy refused"); }
+    } finally { Directory.Delete(dir,true); }
+}
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

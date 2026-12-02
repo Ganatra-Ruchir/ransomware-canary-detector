@@ -103,6 +103,29 @@
                     </DataGrid.Columns></DataGrid>
                 </Grid>
             </TabItem>
+            <TabItem Header="Folders">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="Folder observations" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Observe one selected local folder, not its subfolders. Choose event types. This does not block or prevent changes." Margin="0,6,0,10"/>
+                        <WrapPanel Margin="0,0,0,12">
+                            <CheckBox x:Name="FolderNames" Content="Names: creation, deletion, rename" IsChecked="True" Margin="0,0,14,6"/>
+                            <CheckBox x:Name="FolderWrites" Content="Modification events" IsChecked="True" Margin="0,0,0,6"/>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="FolderStart" Content="Choose and start" Click="StartFolderWatch" Style="{StaticResource Primary}"/>
+                            <Button x:Name="FolderStop" Content="Stop and clear" Click="StopFolderWatch" IsEnabled="False"/>
+                        </StackPanel>
+                        <TextBlock x:Name="FolderScope" Text="No active folder" Margin="0,8,0,4"/>
+                        <TextBlock x:Name="FolderStatus" Text="Monitoring stopped" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <DataGrid x:Name="FolderGrid" AutomationProperties.Name="Selected folder observation events"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding At}" Width="2*"/>
+                        <DataGridTextColumn Header="Event" Binding="{Binding Kind}" Width="*"/>
+                        <DataGridTextColumn Header="Child name" Binding="{Binding Name}" Width="3*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel>
+            </TabItem>
             <TabItem Header="Canary">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
@@ -152,6 +175,6 @@
             </TabItem>
             <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
         </TabControl>
-        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File review and canary only by selection · No command lines, account access or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File and folder observations only by selection · No command lines, account access or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
     </Grid>
 </Window>

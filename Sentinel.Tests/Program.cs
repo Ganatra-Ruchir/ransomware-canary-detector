@@ -255,6 +255,20 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(dir,true); }
 }
 
+Check(ProcessImageReview.Resolve(0,DateTimeOffset.UtcNow).ImagePath is null,"invalid PID cannot resolve image");
+Check(ProcessImageReview.Resolve(Environment.ProcessId,null).ImagePath is null,"missing process creation time cannot resolve image");
+if (OperatingSystem.IsWindows()) {
+    using var self = System.Diagnostics.Process.GetCurrentProcess();
+    DateTimeOffset creation = self.StartTime.ToUniversalTime();
+    var image = ProcessImageReview.Resolve(self.Id,creation);
+    Check(image.ImagePath is not null && image.StartedAt==creation,"real Windows process image matches creation time");
+    Check(string.Equals(image.ImagePath,Environment.ProcessPath,StringComparison.OrdinalIgnoreCase),"OS reported current executable path");
+    Check(ProcessImageReview.Resolve(self.Id,creation.AddTicks(1)).ImagePath is null,"stale or reused PID refuses path");
+    var evidence=ProcessImageReview.Inspect(self.Id,creation);
+    Check(evidence.Identity.ImagePath is not null && evidence.Fingerprint?.Success==true,"real selected process disk fingerprint");
+    Check(evidence.Fingerprint!.Sha256==FileIntegrity.ReviewSelectedFile(Environment.ProcessPath!).Sha256,"process file fingerprint matches direct review");
+} else Check(ProcessImageReview.Resolve(Environment.ProcessId,DateTimeOffset.UtcNow).ImagePath is null,"unsupported process image API unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

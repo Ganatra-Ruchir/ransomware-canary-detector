@@ -4,7 +4,7 @@
 
 [![Checks](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml/badge.svg?branch=main-1)](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml)
 
-Understand what runs on your PC, what is installed, which TCP connections are visible and what changed since a session baseline. The development preview is read-only, with opt-in single-file polling. It is not an antivirus or continuous protection product.
+Understand what runs on your PC, what is installed, which TCP connections are visible and what changed since a session baseline. The development preview uses read-only observation by default, with opt-in single-file polling and explicitly confirmed new-file copies. It is not an antivirus or continuous protection product.
 
 ## Try it on Windows
 
@@ -32,6 +32,7 @@ Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an 
 | Signature review | User-selected EXE/DLL, local Windows embedded Authenticode policy check; no live revocation or catalog coverage |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
 | Message review | Local user-pasted text, explainable credential/payment/pressure and link indicators; no email account access, network lookup or trained classifier |
+| Recovery | Verified copy or restore of one selected local file to a new path, 64 MiB cap, never overwrite; not full-system backup |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
 The UI does not request administrator access, store snapshots on disk or transmit telemetry. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.

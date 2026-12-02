@@ -1,7 +1,14 @@
 namespace Sentinel.Core;
 
 public sealed record ProcessPassport(int Pid, string Name, DateTimeOffset? StartedAt, long? MemoryBytes,
-    int? ObservedTcpEndpoints, string Evidence);
+    int? ObservedTcpEndpoints, string Evidence)
+{
+    public bool StableIdentity { get; init; }
+    public int? ObservedUdpEndpoints { get; init; }
+    public string UdpEvidence { get; init; } = "UDP not observed";
+    public BehaviorSummary? Behavior { get; init; }
+    public int? SessionSamples => Behavior?.Samples;
+}
 public sealed record TimelineEntry(DateTimeOffset CapturedAt, string Category, string Action, string Name, string Detail);
 
 public static class PassportReader
@@ -9,12 +16,14 @@ public static class PassportReader
     // Bracket the TCP observation with process snapshots. Only stable, unique identities
     // are correlated; the operating system does not attest executable identity.
     public static IReadOnlyList<ProcessPassport> Correlate(Probe<ProcessInfo> before,
-        Probe<ConnectionInfo> network, Probe<ProcessInfo> after)
+        Probe<ConnectionInfo> network, Probe<ProcessInfo> after, Probe<UdpEndpoint>? udp = null)
     {
         var a = before.Items.ToLookup(p => p.Pid);
         var b = after.Items.ToLookup(p => p.Pid);
         var connections = network.Items.Where(c => c.OwnerPid.HasValue).ToLookup(c => c.OwnerPid!.Value);
-        var fullNetwork = network.Complete && network.Items.All(c => c.OwnerPid.HasValue);
+        var fullNetwork = network.Complete && network.Items.All(c => c.OwnerPid is > 0);
+        var udpOwners = (udp?.Items ?? Array.Empty<UdpEndpoint>()).Where(c => c.OwnerPid is > 0).ToLookup(c => c.OwnerPid!.Value);
+        var fullUdp = udp is not null && udp.Complete && udp.Items.All(c => c.OwnerPid is > 0);
         return after.Items.Select(p =>
         {
             var prior = a[p.Pid].Take(2).ToArray();
@@ -23,10 +32,19 @@ public static class PassportReader
                 string.Equals(prior[0].Name, p.Name, StringComparison.Ordinal);
             var observed = stable ? connections[(uint)p.Pid].Count() : 0;
             int? count = stable && (fullNetwork || observed > 0) ? observed : null;
+            var observedUdp = stable ? udpOwners[(uint)p.Pid].Count() : 0;
+            int? udpCount = stable && (fullUdp || observedUdp > 0) ? observedUdp : null;
             return new ProcessPassport(p.Pid, p.Name, p.StartedAt, p.MemoryBytes, count,
                 !stable ? "Identity not stable across observations" :
                 count.HasValue ? (fullNetwork ? "Stable identity; observed TCP endpoints; executable unverified" : "Stable identity; lower bound of TCP endpoints; coverage incomplete") :
-                "Stable PID/start time; TCP coverage incomplete");
+                "Stable PID/start time; TCP coverage incomplete")
+            {
+                StableIdentity = stable,
+                ObservedUdpEndpoints = udpCount,
+                UdpEvidence = !stable ? "Unstable process identity" :
+                    udpCount.HasValue ? (fullUdp ? "Observed bound UDP endpoints" : "UDP lower bound; coverage incomplete") :
+                    "UDP coverage unknown"
+            };
         }).ToArray();
     }
 }

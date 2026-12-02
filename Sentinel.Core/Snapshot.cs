@@ -25,7 +25,7 @@ public static class SnapshotReader
         var applications = Applications(); var drives = Drives();
         var before = Processes(); var network = Connections(); var udp = UdpOwnerReader.Capture(); var after = Processes();
         return new(DateTimeOffset.UtcNow, after, applications, drives, network,
-            PassportReader.Correlate(before, network, after), udp);
+            PassportReader.Correlate(before, network, after, udp), udp);
     }
 
     public static Probe<ProcessInfo> Processes()

@@ -188,6 +188,11 @@ public partial class MainWindow : Window
         catch (Exception) { SignatureStatus.Text = "Review failed; trust unknown."; }
         finally { SignatureButton.IsEnabled = true; }
     }
+    private void ReviewLocalModel(object sender,RoutedEventArgs e)
+    {
+        var result=LocalSpamModel.Review(MessageText.Text);
+        LocalModelStatus.Text=$"{result.Status}. {LocalSpamModel.Benchmark}";
+    }
     private void ReviewMessage(object sender, RoutedEventArgs e)
     {
         var result = MessageReview.Analyze(MessageText.Text);
@@ -199,6 +204,7 @@ public partial class MainWindow : Window
         MessageText.Clear();
         MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
         MessageStatus.Text = "No message reviewed";
+        LocalModelStatus.Text = "Model not run. Historical English SMS research only.";
     }
     private async void CreateVerifiedCopy(object sender, RoutedEventArgs e)
     {
@@ -576,6 +582,7 @@ public partial class MainWindow : Window
         if (MessageFindings is null || MessageStatus is null) return;
         MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
         MessageStatus.Text = "Text changed; review again.";
+        if(LocalModelStatus is not null) LocalModelStatus.Text = "Text changed; model result cleared.";
     }
     private readonly System.Windows.Threading.DispatcherTimer snapshotTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private int snapshotGeneration;

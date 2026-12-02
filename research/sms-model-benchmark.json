@@ -1,0 +1,28 @@
+{
+  "model": "uci-sms-hashed-nb-v1",
+  "source": "UCI SMS Spam Collection (Almeida and Hidalgo, 2012), CC BY 4.0",
+  "sourcePage": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+  "mirror": "https://github.com/veermshah/cs6350-sms-spam-dataset/blob/9df7a1394fcff360bdbe94d1b530937ad7c3af7d/SMSSpamCollection",
+  "sourceGitBlob": "02462fc99afb936b869333c27668d872b252c811",
+  "split": "group by normalized ASCII tokens, digits replaced with #; conflicting-label groups discarded; FNV1a modulo 5 holdout; one representative per group",
+  "threshold": 0,
+  "metrics": {
+    "raw": 5574,
+    "unique": 5095,
+    "conflictingGroups": 0,
+    "train": 4085,
+    "trainHam": 3591,
+    "trainSpam": 494,
+    "holdout": 1010,
+    "tp": 89,
+    "tn": 898,
+    "fp": 11,
+    "fn": 12,
+    "accuracy": 0.9772277227722772,
+    "precision": 0.89,
+    "recall": 0.8811881188118812,
+    "f1": 0.8855721393034826,
+    "falsePositiveRate": 0.0121012101210121
+  },
+  "limitations": "Historical single corpus held-out split, not external independent test. Exact normalized overlap excluded; paraphrases and source-family overlap remain possible. Metrics are for raw classifier before deployed abstention; no claim for modern scams, other languages or malware."
+}

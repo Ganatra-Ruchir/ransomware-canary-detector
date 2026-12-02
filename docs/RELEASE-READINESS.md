@@ -9,7 +9,7 @@ This checklist distinguishes implemented code from independent validation. Do no
 | Digital twin | Session timeline, bounded 12-observation detailed comparison, security-state transitions, explicit export/import of aggregate history | Authenticated detailed cross-session evidence remains pending |
 | File and folder observation | Explicit selected scope; canary polling; metadata watcher | Opt-in periodic snapshots and reversible session review settings; continuous service and prevention not implemented; additional threat model and validation required |
 | Storage | Selected-folder size review and same-size candidates | Selected SHA-256 comparison implemented; broader safe diagnostics and filesystem alias awareness outstanding |
-| Message review | Deterministic local indicators; selected TXT/restricted EML import | Representative labeled independent evaluation and trained model |
+| Message review | Deterministic local indicators; selected TXT/restricted EML import | Experimental trained historical SMS model; independent modern-scam evaluation and deployed-abstention metrics pending |
 | Recovery | Verified one-file or selected batch copy, no overwrite | Integrity reference export and selected-file verification; full-system backup, authenticated manifests and restore drills on separate media remain pending |
 | Updates | Opt-in discovery; execution disabled | Authenticated publisher identity and signed-update rollout/rollback tests |
 | Installer | Current-user setup, shortcuts and tracked uninstall; CI lifecycle test | Publisher signing and Windows client compatibility matrix |

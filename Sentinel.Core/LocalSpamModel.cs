@@ -9,7 +9,7 @@ public sealed record LocalSpamAssessment(string Status, double? DecisionMargin, 
 public static class LocalSpamModel
 {
     public const string ModelVersion = "uci-sms-hashed-nb-v1";
-    public const string Benchmark = "Historical holdout: 1010 grouped messages; precision 89.00%, recall 88.12%, false-positive rate 1.21%. Not independently validated for modern scams.";
+    public const string Benchmark = "Historical holdout: 1010 grouped messages; precision 89.00%, recall 88.12%, false-positive rate 1.21%. External 2025 positive-only sample: 38.84% flagged (abstentions counted as not flagged). Not independently validated for modern scams.";
     private const double Bias = -1.983650;
     private static readonly Regex Tokens = new(@"[A-Za-z]+|[0-9]+",RegexOptions.CultureInvariant|RegexOptions.NonBacktracking);
     private static readonly double[] Weights = new double[]

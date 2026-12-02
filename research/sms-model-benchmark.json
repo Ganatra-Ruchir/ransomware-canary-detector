@@ -24,5 +24,24 @@
     "f1": 0.8855721393034826,
     "falsePositiveRate": 0.0121012101210121
   },
-  "limitations": "Historical single corpus held-out split, not external independent test. Exact normalized overlap excluded; paraphrases and source-family overlap remain possible. Metrics are for raw classifier before deployed abstention; no claim for modern scams, other languages or malware."
+  "limitations": "Historical single corpus held-out split, not external independent test. Exact normalized overlap excluded; paraphrases and source-family overlap remain possible. Metrics are for raw classifier before deployed abstention; no claim for modern scams, other languages or malware.",
+  "externalPositiveOnly": {
+    "source": "Agarwal et al., Fishing for Smishing, ACM IMC 2025, CC BY 4.0, DOI 10.1145/3730567.3764431",
+    "pinnedSource": "https://github.com/reportsmishing/Smishing-Dataset-IMC25/blob/a6175560b57387199871e51fbef6bc523d2516b4/dataset/final_dataset_output.csv",
+    "sourceGitBlob": "c16a7d40c19624ffa8c63ad4872fbb0c62d6faa6",
+    "sampling": "First 1501 physical lines, complete newline-terminated CSV records only; English language label; exact normalized UCI overlap and external duplicates removed; no tuning after evaluation.",
+    "completeCsvRows": 765,
+    "englishRows": 687,
+    "excludedExactUciOverlap": 0,
+    "excludedDuplicate": 118,
+    "excludedEmpty": 0,
+    "uniqueExternal": 569,
+    "flagged": 221,
+    "missed": 342,
+    "abstained": 6,
+    "positiveCaseDetectionRate": 0.3884007029876977,
+    "scoredCaseRecall": 0.3925399644760213,
+    "coverage": 0.9894551845342706,
+    "limitations": "Positive-only, file-order convenience sample; cannot estimate specificity, precision, or general modern-scam accuracy. Independently authored dataset, evaluation by the developer, not independent audit. JavaScript replay of frozen deployed model, C# parity fixture in CI; no independent full-corpus runtime replay."
+  }
 }

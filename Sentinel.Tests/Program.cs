@@ -361,6 +361,54 @@ if (OperatingSystem.IsWindows()) {
     } finally { Directory.Delete(batchRoot,true); }
 } else Check(BatchRecovery.Create(new[]{"example.txt"},".").Files.Count==0,"batch unsupported platform unavailable");
 
+var dupHash = new string('A',64);
+var dupRows = DuplicateReview.Group(new[] {
+    new DuplicateRow("one",3,dupHash,"reviewed",0),
+    new DuplicateRow("two",3,dupHash.ToLowerInvariant(),"reviewed",0),
+    new DuplicateRow("different",3,new string('B',64),"reviewed",0),
+    new DuplicateRow("unknown",null,null,"unavailable",0),
+    new DuplicateRow("different size",4,dupHash,"reviewed",0)
+});
+Check(dupRows.Rows.Select(x=>x.MatchingSelectedFiles).SequenceEqual(new[]{1,1,0,0,0}) && dupRows.Status.Contains("Partial"),"duplicate grouping uses size and valid matching fingerprints, not missing evidence");
+byte[] MsgBytes(string s) => System.Text.Encoding.UTF8.GetBytes(s);
+Check(MessageImport.Parse(MsgBytes("Hello, plain text"),false).Text=="Hello, plain text","plain UTF8 message import");
+var eml = "From: sender@example.com\r\nReceived: first\r\nReceived: second\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nUrgent: send your password";
+var imported = MessageImport.Parse(MsgBytes(eml),true);
+Check(imported.Text=="Urgent: send your password" && imported.Status.Contains("not verified"),"EML plain body only, no sender trust inference");
+Check(MessageReview.Analyze(imported.Text).Findings.Any(x=>x.Indicator=="Possible credential request"),"imported message review integration");
+Check(MessageImport.Parse(MsgBytes("Content-Type: text/html\n\n<html>text</html>"),true).Text is null,"HTML email refused");
+Check(MessageImport.Parse(MsgBytes("Content-Type: multipart/mixed; boundary=x\n\nbody"),true).Text is null,"multipart attachment email refused");
+Check(MessageImport.Parse(MsgBytes("Content-Transfer-Encoding: base64\n\nYWJj"),true).Text is null,"encoded MIME refused");
+Check(MessageImport.Parse(MsgBytes("Content-Type: text/plain\nContent-Type: text/html\n\nbody"),true).Text is null,"ambiguous MIME refused");
+Check(MessageImport.Parse(MsgBytes("Content-Disposition: attachment\n\nbody"),true).Text is null,"attachment disposition refused");
+Check(MessageImport.Parse(MsgBytes("From: x\n folded\n\nbody"),true).Text is null,"folded headers refused");
+Check(MessageImport.Parse(new byte[]{0xff,0xfe},false).Text is null,"invalid UTF8 refused");
+Check(MessageImport.Parse(MsgBytes("test\0"),false).Text is null,"control characters refused");
+Check(MessageImport.Parse(new byte[MessageImport.MaxBytes+1],false).Text is null,"oversized import refused");
+Check(MessageImport.Parse(MsgBytes(new string('x',MessageReview.MaxChars+1)),false).Text is null,"message review character limit preserved");
+if (OperatingSystem.IsWindows()) {
+    var selectedRoot=Path.Combine(Path.GetTempPath(),"sentinel-selected-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(selectedRoot);
+    try {
+        var aa=Path.Combine(selectedRoot,"a.txt");
+        var bb=Path.Combine(selectedRoot,"b.txt");
+        var cc=Path.Combine(selectedRoot,"c.txt");
+        File.WriteAllText(aa,"abc"); File.WriteAllText(bb,"abc"); File.WriteAllText(cc,"xyz");
+        var comparison=DuplicateReview.Inspect(new[]{aa,bb,cc});
+        Check(comparison.Rows.Select(x=>x.MatchingSelectedFiles).SequenceEqual(new[]{1,1,0}),"real selected file comparison distinguishes equal size from equal bytes");
+        Check(DuplicateReview.Inspect(new[]{aa,aa}).Rows.Count==0,"same selected path refused");
+        Check(DuplicateReview.Inspect(new[]{aa,Path.Combine(selectedRoot,"missing.txt")}).Status.Contains("Partial"),"missing file makes comparison partial");
+        using var canceledSelection=new CancellationTokenSource(); canceledSelection.Cancel();
+        Check(DuplicateReview.Inspect(new[]{aa,bb},canceledSelection.Token).Rows.Count==0,"cancelled comparison has no conclusion");
+        var emlPath=Path.Combine(selectedRoot,"email.eml");
+        File.WriteAllText(emlPath,eml);
+        Check(MessageImport.ReadSelected(emlPath).Text==imported.Text,"actual selected EML file import");
+        Check(MessageImport.ReadSelected(aa).Text=="abc","actual selected TXT file import");
+        Check(MessageImport.ReadSelected(aa+":stream").Text is null,"alternate message stream refused");
+        Check(File.ReadAllText(aa)=="abc" && File.ReadAllText(bb)=="abc" && File.ReadAllText(cc)=="xyz","selected comparison does not change content");
+    } finally { Directory.Delete(selectedRoot,true); }
+}
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

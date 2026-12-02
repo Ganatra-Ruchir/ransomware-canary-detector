@@ -156,5 +156,17 @@ public partial class MainWindow : Window
         catch (Exception) { SignatureStatus.Text = "Review failed; trust unknown."; }
         finally { SignatureButton.IsEnabled = true; }
     }
+    private void ReviewMessage(object sender, RoutedEventArgs e)
+    {
+        var result = MessageReview.Analyze(MessageText.Text);
+        MessageFindings.ItemsSource = result.Findings;
+        MessageStatus.Text = $"{result.Status} · {result.LinksExamined} links examined · {result.Findings.Count} observations";
+    }
+    private void ClearMessage(object sender, RoutedEventArgs e)
+    {
+        MessageText.Clear();
+        MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
+        MessageStatus.Text = "No message reviewed";
+    }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

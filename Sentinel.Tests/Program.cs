@@ -69,6 +69,33 @@ if (OperatingSystem.IsWindows()) {
     } finally { listener.Stop(); }
 } else Check(!TcpOwnerReader.Capture().Complete, "unsupported owner table marked unavailable");
 
+using (var data = new MemoryStream(System.Text.Encoding.ASCII.GetBytes("abc"))) {
+    var fp = FileIntegrity.HashStream(data);
+    Check(fp.Success && fp.Bytes == 3 && fp.Sha256 == "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", "known SHA256 vector");
+    Check(FileIntegrity.Compare(fp.Sha256, fp.Sha256!.ToLowerInvariant()).StartsWith("Matches supplied"), "case insensitive expected hash match");
+    Check(FileIntegrity.Compare(fp.Sha256, new string('0',64)).StartsWith("Does not match"), "wrong fingerprint rejected");
+    Check(FileIntegrity.Compare(fp.Sha256, new string('z',64)).StartsWith("Enter exactly"), "nonhex expected hash rejected");
+}
+using (var data = new MemoryStream(new byte[4])) Check(!FileIntegrity.HashStream(data, 3).Success, "stream limit enforced without returning partial hash");
+using (var data = new MemoryStream()) Check(FileIntegrity.HashStream(data, 0).Sha256 == "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", "empty file fingerprint");
+if (OperatingSystem.IsWindows()) {
+    var temp = Path.Combine(Path.GetTempPath(), "sentinel-test-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(temp);
+    try {
+        var file = Path.Combine(temp, "review.txt");
+        File.WriteAllText(file, "abc");
+        Check(FileIntegrity.ReviewSelectedFile(file).Sha256 == "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", "Windows selected file hash");
+        File.WriteAllText(file, "changed");
+        Check(FileIntegrity.ReviewSelectedFile(file).Sha256 != "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD" && FileIntegrity.ReviewSelectedFile(file).Success, "changed file produces different fingerprint");
+        using (var large = File.OpenWrite(Path.Combine(temp, "large.bin"))) large.SetLength(FileIntegrity.MaxBytes + 1);
+        Check(!FileIntegrity.ReviewSelectedFile(Path.Combine(temp, "large.bin")).Success, "oversize file refused");
+        Check(!FileIntegrity.ReviewSelectedFile(Path.Combine(temp, "missing")).Success, "missing file refused");
+        Check(!FileIntegrity.ReviewSelectedFile(file + ":stream").Success, "alternate data stream refused");
+        Check(!FileIntegrity.ReviewSelectedFile("relative.txt").Success, "relative path refused");
+        Check(!FileIntegrity.ReviewSelectedFile(@"\\server\share\file.txt").Success, "UNC path refused before opening");
+    } finally { Directory.Delete(temp, true); }
+} else Check(!FileIntegrity.ReviewSelectedFile("example.txt").Success, "unsupported file review marked unavailable");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

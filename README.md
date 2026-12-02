@@ -34,7 +34,7 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Folders | Opt-in nonrecursive selected-folder metadata observation, event type policy, stop and clear, bounded history; no blocking |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
 | Message review | Local user-pasted text or selected UTF-8 TXT / restricted plain-text EML, explainable credential/payment/pressure and link indicators; no email account access, network lookup or trained classifier |
-| Recovery | Verified copy or restore of one file or up to 16 selected files (64 MiB each); never overwrite; not full-system backup |
+| Recovery | Verified copy or restore of one file or up to 16 selected files (64 MiB each); export complete batch fingerprints and check explicitly selected files against a saved reference; never overwrite |
 | Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
 The UI does not request administrator access, automatically store snapshots on disk or transmit telemetry. Optional update discovery contacts GitHub only after explicit opt-in; automatic installation remains disabled. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.

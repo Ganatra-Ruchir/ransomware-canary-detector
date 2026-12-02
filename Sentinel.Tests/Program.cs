@@ -512,4 +512,5 @@ Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");
 Check(live.Passports?.Any(x=>x.Pid==Environment.ProcessId)==true,"current process passport observed");
 if (!OperatingSystem.IsWindows()) Check(!live.Applications.Complete, "unsupported Windows registry marked unknown");
+BackupManifestTests.Run(Check);
 Console.WriteLine("All Sentinel checks completed. This is not a malware benchmark.");

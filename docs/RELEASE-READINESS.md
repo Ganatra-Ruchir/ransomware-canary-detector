@@ -10,7 +10,7 @@ This checklist distinguishes implemented code from independent validation. Do no
 | File and folder observation | Explicit selected scope; canary polling; metadata watcher | Opt-in periodic snapshot observation; continuous service and prevention not implemented; additional threat model and validation required |
 | Storage | Selected-folder size review and same-size candidates | Selected SHA-256 comparison implemented; broader safe diagnostics and filesystem alias awareness outstanding |
 | Message review | Deterministic local indicators; selected TXT/restricted EML import | Representative labeled independent evaluation and trained model |
-| Recovery | Verified one-file or selected batch copy, no overwrite | Full-system backup, restore drills on separate media |
+| Recovery | Verified one-file or selected batch copy, no overwrite | Integrity reference export and selected-file verification; full-system backup, authenticated manifests and restore drills on separate media remain pending |
 | Updates | Opt-in discovery; execution disabled | Authenticated publisher identity and signed-update rollout/rollback tests |
 | Installer | Current-user setup, shortcuts and tracked uninstall; CI lifecycle test | Publisher signing and Windows client compatibility matrix |
 | Quality | Unit and native integration tests, WPF smoke and runtime capture; bounded malformed inputs and repeated captures | 60-second resource smoke added; long-duration soak, full resource profiling, accessibility review, independent audit |

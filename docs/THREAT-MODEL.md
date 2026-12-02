@@ -29,3 +29,6 @@ Windows Security Center category observations are read-only and are not independ
 
 
 Selected-file comparison reads at most 16 files of 16 MiB each after confirmation; equality of observed size and SHA-256 is not evidence of separate physical storage or reclaimable space. Hard links and adversarial path substitution are not excluded by this comparison. TXT and restricted EML import is explicit, bounded to 64 KiB and the review character cap. Only unencoded UTF-8/ASCII plain text is supported; HTML, multipart, attachment disposition and unsupported encoding are refused, no rendering or sender authentication. Monitor state transitions are retained in the bounded session timeline without file names or paths. Periodic snapshots are opt-in and stop when the window closes or the user disables them; in-flight periodic results are discarded. No persistent service or enforcement.
+
+
+UDP snapshot acquisition uses bounded native owner-PID tables for IPv4 and IPv6. It reports local bound endpoints and reported binding process IDs only; it does not observe UDP peers, traffic, payloads, or establish executable identity. Missing owners and partial acquisition are explicit. UDP is not added to the existing aggregate TCP history count.

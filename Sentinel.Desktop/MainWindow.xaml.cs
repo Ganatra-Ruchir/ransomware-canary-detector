@@ -39,6 +39,8 @@ public partial class MainWindow : Window
             RenderTimeline();
             PassportGrid.ItemsSource = result.Passports;
             current = result;
+            try { deviceHistory.Add(result); RenderHistory(); }
+            catch (ArgumentException) { HistoryAction.Text = "Snapshot timestamp or counts outside supported history range."; }
             AppsGrid.ItemsSource = result.Applications.Items; ProcessGrid.ItemsSource = result.Processes.Items;
             NetworkGrid.ItemsSource = result.Connections.Items; DriveGrid.ItemsSource = result.Drives.Items;
             AppsCount.Text = Count(result.Applications); ProcessCount.Text = Count(result.Processes);
@@ -271,6 +273,57 @@ public partial class MainWindow : Window
     {
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(UpdateDiscovery.ReleasePage) { UseShellExecute = true }); }
         catch (Exception) { UpdateStatus.Text = "Cannot open browser. Visit the repository release page manually."; }
+    }
+    private readonly DeviceHistory deviceHistory = new();
+    private bool historyImported;
+    private bool historyBusy;
+    private void RenderHistory()
+    {
+        HistoryGrid.ItemsSource = deviceHistory.Points.Reverse().ToArray();
+        HistoryStatus.Text = $"{deviceHistory.Points.Count} aggregate snapshots · last {DeviceHistory.Limit} retained" +
+            (historyImported ? " · includes imported, unauthenticated observations" : " · current session");
+    }
+    private async void SaveHistory(object sender, RoutedEventArgs e)
+    {
+        if (historyBusy) return;
+        var rows = deviceHistory.Points;
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Save aggregate device history to a new local JSON file", Filter = "JSON history (*.json)|*.json", FileName = "sentinel-history.json", AddExtension = true, DefaultExt = ".json", OverwritePrompt = false };
+        if (dialog.ShowDialog(this) != true) return;
+        SetHistoryBusy(true);
+        try { HistoryAction.Text = (await Task.Run(() => DeviceHistory.SaveNew(dialog.FileName, rows))).Status; }
+        catch (Exception) { HistoryAction.Text = "History save failed. Check the selected destination."; }
+        finally { SetHistoryBusy(false); }
+    }
+    private async void LoadHistory(object sender, RoutedEventArgs e)
+    {
+        if (historyBusy) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Open a local Sentinel aggregate history file", Filter = "JSON history (*.json)|*.json", CheckFileExists = true, Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        SetHistoryBusy(true);
+        try
+        {
+            var result = await Task.Run(() => DeviceHistory.Load(dialog.FileName));
+            if (!result.Success) { HistoryAction.Text = result.Status; return; }
+            if (MessageBox.Show(this, "Replace the in-memory aggregate history with this imported file? Its origin is not authenticated. Existing disk files are not modified.", "Confirm history import", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            deviceHistory.Replace(result.Points!);
+            historyImported = true;
+            if (current is not null) deviceHistory.Add(current);
+            RenderHistory();
+            HistoryAction.Text = result.Status;
+        }
+        catch (Exception) { HistoryAction.Text = "History import failed."; }
+        finally { SetHistoryBusy(false); }
+    }
+    private void ClearHistory(object sender, RoutedEventArgs e)
+    {
+        if (historyBusy) return;
+        deviceHistory.Clear(); historyImported = false; RenderHistory();
+        HistoryAction.Text = "In-memory aggregate history cleared. Previously exported files are unchanged.";
+    }
+    private void SetHistoryBusy(bool busy)
+    {
+        historyBusy = busy;
+        HistorySave.IsEnabled = !busy; HistoryLoad.IsEnabled = !busy; HistoryClear.IsEnabled = !busy;
     }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

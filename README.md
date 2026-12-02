@@ -56,3 +56,7 @@ Application behavior passports with verified executable identity, supported proc
 See [trust model](docs/THREAT-MODEL.md). Windows Defender should remain active. No claim of full protection, independent audit, signed release or real-world malware effectiveness.
 
 [MIT license](LICENSE).
+
+## Native UI verification
+
+Windows CI runs `dotnet run --project Sentinel.UiSmoke -c Release -- ui-captures`, opening the actual WPF window, checking tab layout at normal and minimum window sizes, exercising baseline and message controls, and producing PNG client-area captures. These captures are runtime evidence, not an independent accessibility or interactive usability audit. See the `sentinel-wpf-runtime-captures` workflow artifact.

@@ -114,6 +114,28 @@ Check(timeline.Entries.Count==SessionTimeline.Limit && timeline.Discarded==5,"ti
 timeline.Clear();
 Check(timeline.Entries.Count==0 && timeline.Discarded==0,"timeline clear");
 
+var baselineHash = new FileFingerprint("test", new string('A',64), 3);
+var canary = new CanarySession(baselineHash);
+Check(canary.Observe(baselineHash,t).State=="Match" && !canary.ChangedObserved,"canary initial match");
+Check(canary.Observe(new FileFingerprint("missing",null,null),t).State=="Unavailable" && !canary.ChangedObserved,"canary unavailable not a change verdict");
+Check(canary.Observe(new FileFingerprint("test",new string('B',64),3),t).State=="Changed" && canary.ChangedObserved,"canary detects fingerprint difference");
+Check(canary.Observe(baselineHash,t).Detail.Contains("earlier change") && canary.ChangedObserved,"restored contents do not clear alert");
+Check(canary.Observe(new FileFingerprint("test",new string('A',64),CanarySession.MaxBytes+1),t).State=="Unavailable","oversize canary observation unknown");
+try { _ = new CanarySession(new FileFingerprint("missing",null,null)); throw new Exception("invalid canary baseline accepted"); }
+catch(ArgumentException) { Check(true,"invalid canary baseline rejected"); }
+if (OperatingSystem.IsWindows()) {
+    var temp = Path.Combine(Path.GetTempPath(),"sentinel-canary-"+Guid.NewGuid().ToString("N")+".txt");
+    try {
+        File.WriteAllText(temp,"initial test content");
+        var actual = new CanarySession(FileIntegrity.ReviewSelectedFile(temp,CanarySession.MaxBytes));
+        Check(actual.Observe(FileIntegrity.ReviewSelectedFile(temp,CanarySession.MaxBytes),t).State=="Match","real canary initial match");
+        File.WriteAllText(temp,"changed test content");
+        Check(actual.Observe(FileIntegrity.ReviewSelectedFile(temp,CanarySession.MaxBytes),t).State=="Changed","real canary file modification");
+        File.Delete(temp);
+        Check(actual.Observe(FileIntegrity.ReviewSelectedFile(temp,CanarySession.MaxBytes),t).State=="Unavailable" && actual.ChangedObserved,"real canary missing retains earlier alert");
+    } finally { if(File.Exists(temp)) File.Delete(temp); }
+}
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

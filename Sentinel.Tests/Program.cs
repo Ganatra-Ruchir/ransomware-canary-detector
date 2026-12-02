@@ -348,9 +348,9 @@ if (OperatingSystem.IsWindows()) {
         Check(copied.Files.Count==2 && copied.Files.All(x=>x.Verified),"actual batch copy verifies two files");
         Check(File.ReadAllText(Path.Combine(target,"a.txt"))=="one" && File.ReadAllText(Path.Combine(target,"b.txt"))=="two","batch contents match");
         Check(BatchRecovery.Create(new[]{a,b},target).Files.Count==0,"batch preflight refuses existing destinations");
-        var other=Path.Combine(bDir,"a.txt"); File.WriteAllText(other,"other");
+        var duplicateName=Path.Combine(bDir,"a.txt"); File.WriteAllText(duplicateName,"other");
         var fresh=Directory.CreateDirectory(Path.Combine(batchRoot,"fresh")).FullName;
-        Check(BatchRecovery.Create(new[]{a,other},fresh).Files.Count==0 && !Directory.EnumerateFileSystemEntries(fresh).Any(),"batch duplicate filenames refused before writes");
+        Check(BatchRecovery.Create(new[]{a,duplicateName},fresh).Files.Count==0 && !Directory.EnumerateFileSystemEntries(fresh).Any(),"batch duplicate filenames refused before writes");
         using var canceledBatch=new CancellationTokenSource(); canceledBatch.Cancel();
         Check(BatchRecovery.Create(new[]{a,b},fresh,canceledBatch.Token).Files.Count==0 && !Directory.EnumerateFileSystemEntries(fresh).Any(),"cancelled batch makes no copies");
         Check(BatchRecovery.Create(Enumerable.Repeat(a,17).ToArray(),fresh).Files.Count==0,"batch file count cap");

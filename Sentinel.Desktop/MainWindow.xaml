@@ -40,8 +40,26 @@
             <TabItem Header="Processes"><DataGrid x:Name="ProcessGrid" AutomationProperties.Name="Running processes"><DataGrid.Columns><DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/><DataGridTextColumn Header="Working set (bytes)" Binding="{Binding MemoryBytes, StringFormat=N0, TargetNullValue=Unknown}" Width="*"/><DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
             <TabItem Header="Internet"><DataGrid x:Name="NetworkGrid" AutomationProperties.Name="TCP endpoint snapshot with reported owner PID, application identity unverified"><DataGrid.Columns><DataGridTextColumn Header="Local endpoint" Binding="{Binding Local}" Width="2*"/><DataGridTextColumn Header="Remote endpoint" Binding="{Binding Remote}" Width="2*"/><DataGridTextColumn Header="TCP state" Binding="{Binding State}" Width="*"/><DataGridTextColumn Header="Owner PID" Binding="{Binding OwnerPid, TargetNullValue=Unknown}" Width="*"/></DataGrid.Columns></DataGrid></TabItem>
             <TabItem Header="Storage"><DataGrid x:Name="DriveGrid" AutomationProperties.Name="Fixed drive storage"><DataGrid.Columns><DataGridTextColumn Header="Drive" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Capacity (bytes)" Binding="{Binding TotalBytes, StringFormat=N0}" Width="2*"/><DataGridTextColumn Header="Available (bytes)" Binding="{Binding FreeBytes, StringFormat=N0}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="File review">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Verify a file fingerprint" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Choose one file on a local fixed drive (up to 64 MiB). Sentinel reads the selected file to calculate SHA-256; it does not execute, upload, change or delete the file." Margin="0,6,0,16"/>
+                        <Button x:Name="ReviewFileButton" Content="Choose and fingerprint file" Click="ReviewFile" HorizontalAlignment="Left" Style="{StaticResource Primary}"/>
+                        <TextBlock x:Name="ReviewFileName" Text="No file selected" FontWeight="SemiBold" Margin="0,16,0,4"/>
+                        <TextBlock x:Name="FileReviewStatus" Text="Not reviewed" Margin="0,0,0,10"/>
+                        <TextBlock Text="Observed SHA-256" FontWeight="SemiBold"/>
+                        <TextBox x:Name="ObservedHash" IsReadOnly="True" TextWrapping="Wrap" Padding="8" Margin="0,5,0,16" AutomationProperties.Name="Observed SHA-256 fingerprint"/>
+                        <TextBlock Text="Expected SHA-256 (from a source you trust)" FontWeight="SemiBold"/>
+                        <TextBox x:Name="ExpectedHash" MaxLength="128" TextWrapping="Wrap" Padding="8" Margin="0,5,0,12" AutomationProperties.Name="Expected SHA-256 fingerprint"/>
+                        <Button x:Name="CompareFileButton" Content="Compare fingerprints" Click="CompareFile" IsEnabled="False" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="HashComparison" Margin="0,12,0,8" FontWeight="SemiBold"/>
+                        <TextBlock Text="A matching fingerprint is not proof that the file is safe. Keep Windows security enabled." Foreground="#53666F"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
         </TabControl>
-        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · No file contents, command lines, email or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · File review only by selection · No command lines, email or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
     </Grid>
 </Window>

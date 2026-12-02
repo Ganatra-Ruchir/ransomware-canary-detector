@@ -16,7 +16,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); batchCancellation?.Cancel(); processReviewGeneration++; };
+        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); batchCancellation?.Cancel(); duplicateCancellation?.Cancel(); messageGeneration++; processReviewGeneration++; };
         canaryTimer.Tick += CheckCanary;
         updateTimer.Tick += async (_, _) => await CheckUpdates();
         Closed += (_, _) => { updateTimer.Stop(); updateConsent?.Cancel(); updateConsent?.Dispose(); updateConsent = null; };
@@ -450,5 +450,62 @@ public partial class MainWindow : Window
         }
     }
     private void CancelBatchCopy(object sender, RoutedEventArgs e) => batchCancellation?.Cancel();
+    private CancellationTokenSource? duplicateCancellation;
+    private async void InspectDuplicates(object sender, RoutedEventArgs e)
+    {
+        if (duplicateCancellation is not null) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose 2 to 16 files to compare", CheckFileExists = true, Multiselect = true };
+        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.FileNames.Length is < 2 or > DuplicateReview.MaxFiles) { DuplicateStatus.Text = "Choose 2 to 16 files."; return; }
+        if (MessageBox.Show(this,"Read the selected files, up to 16 MiB each, to compare SHA-256 fingerprints? No files will be changed or deleted.","Confirm file comparison",MessageBoxButton.YesNo,MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        using var cancel = new CancellationTokenSource();
+        duplicateCancellation = cancel;
+        DuplicateStart.IsEnabled = false; DuplicateCancel.IsEnabled = true;
+        DuplicateGrid.ItemsSource = Array.Empty<DuplicateRow>();
+        DuplicateStatus.Text = "Comparing selected files…";
+        try
+        {
+            var result = await Task.Run(() => DuplicateReview.Inspect(dialog.FileNames,cancel.Token));
+            if (windowClosed) return;
+            DuplicateGrid.ItemsSource = result.Rows; DuplicateStatus.Text = result.Status;
+        }
+        catch (Exception) { if (!windowClosed) DuplicateStatus.Text = "Comparison failed; no conclusion."; }
+        finally { duplicateCancellation = null; if (!windowClosed) { DuplicateStart.IsEnabled = true; DuplicateCancel.IsEnabled = false; } }
+    }
+    private void CancelDuplicates(object sender,RoutedEventArgs e) => duplicateCancellation?.Cancel();
+    private void ClearDuplicates(object sender,RoutedEventArgs e)
+    {
+        if (duplicateCancellation is not null) return;
+        DuplicateGrid.ItemsSource = Array.Empty<DuplicateRow>(); DuplicateStatus.Text = "No files compared";
+    }
+    private bool importingMessage;
+    private int messageGeneration;
+    private async void ImportMessage(object sender,RoutedEventArgs e)
+    {
+        if (importingMessage) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Select a plain text message or simple EML", Filter = "Message files (*.txt;*.eml)|*.txt;*.eml", CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true) return;
+        if (MessageBox.Show(this,"Read this selected file locally and replace the message text if supported? Do not import confidential passwords or codes. Attachments and HTML are unsupported.","Confirm message import",MessageBoxButton.YesNo,MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var generation = ++messageGeneration;
+        importingMessage = true; MessageImportButton.IsEnabled = false;
+        MessageStatus.Text = "Reading selected message file…";
+        MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
+        try
+        {
+            var result = await Task.Run(() => MessageImport.ReadSelected(dialog.FileName));
+            if (windowClosed || generation != messageGeneration) return;
+            if (result.Text is not null) MessageText.Text = result.Text;
+            MessageStatus.Text = result.Status;
+        }
+        catch (Exception) { if (!windowClosed && generation == messageGeneration) MessageStatus.Text = "Message import failed."; }
+        finally { importingMessage = false; if (!windowClosed) MessageImportButton.IsEnabled = true; }
+    }
+    private void MessageEdited(object sender,System.Windows.Controls.TextChangedEventArgs e)
+    {
+        messageGeneration++;
+        if (MessageFindings is null || MessageStatus is null) return;
+        MessageFindings.ItemsSource = Array.Empty<MessageFinding>();
+        MessageStatus.Text = "Text changed; review again.";
+    }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

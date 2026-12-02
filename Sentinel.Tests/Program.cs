@@ -148,6 +148,22 @@ if (OperatingSystem.IsWindows()) {
     Check(SignatureReview.VerifySelectedFile(Path.Combine(Path.GetDirectoryName(testAssembly)!,"missing-"+Guid.NewGuid().ToString("N")+".exe")).NativeCode is null,"missing executable refused");
 } else Check(SignatureReview.VerifySelectedFile("example.exe").NativeCode is null,"unsupported trust API marked unavailable");
 
+var message = MessageReview.Analyze("Urgent: send your password and payment immediately. http://example.com@192.0.2.1/private?token=secret");
+Check(message.Findings.Any(x=>x.Indicator=="Possible credential request"),"message credential request evidence");
+Check(message.Findings.Any(x=>x.Indicator=="Pressure language"),"message pressure evidence");
+Check(message.Findings.Any(x=>x.Indicator=="Possible payment request"),"message payment evidence");
+Check(message.Findings.Any(x=>x.Indicator=="Link contains user information" && x.Evidence=="192.0.2.1"),"destination hostname not apparent userinfo");
+Check(message.Findings.Any(x=>x.Indicator=="IP address link"),"IP literal link identified");
+Check(message.Findings.Any(x=>x.Indicator=="Unencrypted HTTP link"),"HTTP link identified");
+Check(message.Findings.All(x=>!x.Evidence.Contains("token=") && !x.Evidence.Contains("secret")),"URL paths and query secrets not echoed");
+Check(MessageReview.Analyze("Meeting notes: https://example.com/agenda").Findings.Count==0,"ordinary HTTPS link not flagged by these heuristics");
+Check(MessageReview.Analyze("https://bit.ly/example").Findings.Any(x=>x.Indicator=="Shortened link"),"shortened link indicator without network lookup");
+Check(MessageReview.Analyze("https://xn--bcher-kva.example/").Findings.Any(x=>x.Indicator=="Internationalized hostname"),"IDN link indicator");
+Check(MessageReview.Analyze(new string('a',MessageReview.MaxChars+1)).Status.Contains("limit"),"oversized message refused");
+var manyLinks = MessageReview.Analyze(string.Join(" ",Enumerable.Repeat("https://example.com",MessageReview.MaxLinks+1)));
+Check(manyLinks.LinksExamined==MessageReview.MaxLinks && manyLinks.Status.Contains("Partial"),"link count bounded and partial disclosed");
+Check(MessageReview.Analyze("").Findings.Count==0,"empty message does not create evidence");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

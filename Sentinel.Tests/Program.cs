@@ -46,12 +46,26 @@ if (OperatingSystem.IsWindows()) {
     var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
     listener.Start();
     try {
-        using var client = new System.Net.Sockets.TcpClient();
+        using var client = new System.Net.Sockets.TcpClient(System.Net.Sockets.AddressFamily.InterNetwork);
         client.Connect((System.Net.IPEndPoint)listener.LocalEndpoint);
         using var peer = listener.AcceptTcpClient();
         var endpoint = client.Client.LocalEndPoint!.ToString();
-        var connections = TcpOwnerReader.Capture();
-        Check(connections.Items.Any(x => x.Local == endpoint && x.OwnerPid == (uint)Environment.ProcessId && x.State == "Established"), "Windows live loopback connection attributed to current PID");
+        var remote = client.Client.RemoteEndPoint!.ToString();
+        var matched = false;
+        Probe<ConnectionInfo>? connections = null;
+        // The OS publishes endpoint state asynchronously; bound the observation window.
+        for (var attempt = 0; attempt < 20 && !matched; attempt++) {
+            connections = TcpOwnerReader.Capture();
+            matched = connections.Items.Any(x => x.Local == endpoint && x.Remote == remote &&
+                x.OwnerPid == (uint)Environment.ProcessId && x.State == "Established");
+            if (!matched) System.Threading.Thread.Sleep(50);
+        }
+        if (!matched && connections is not null) {
+            Console.WriteLine($"TCP probe: {connections.Status}; rows={connections.Items.Count}; expected {endpoint} -> {remote}; PID={Environment.ProcessId}");
+            foreach (var row in connections.Items.Where(x => x.OwnerPid == (uint)Environment.ProcessId || x.Local == endpoint).Take(10))
+                Console.WriteLine(row);
+        }
+        Check(matched, "Windows live loopback connection attributed to current PID");
     } finally { listener.Stop(); }
 } else Check(!TcpOwnerReader.Capture().Complete, "unsupported owner table marked unavailable");
 

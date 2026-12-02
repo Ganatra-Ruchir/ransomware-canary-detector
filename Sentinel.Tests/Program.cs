@@ -525,4 +525,5 @@ Check(changedIncident.Context.Contains("1 snapshot observations; 1 other coverag
 Check(changedIncident.Guidance.Contains("does not establish cause") && changedIncident.Guidance.Contains("does not establish ransomware"),"incident context does not claim attribution");
 Check(IncidentContext.Build(Array.Empty<TimelineEntry>(),0).Count==0,"empty incident history");
 Check(IncidentContext.Build(Enumerable.Repeat(incidentRows[2],500).ToArray(),0).Count==50,"incident output bounded");
+SignedUpdateTests.Run(Check);
 Console.WriteLine("All Sentinel checks completed. This is not a malware benchmark.");

@@ -197,7 +197,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="150"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Margin="0,0,0,10">
                         <TextBlock Text="Suspicious message review" FontSize="25" FontWeight="SemiBold"/>
-                        <TextBlock Text="Paste text or import a selected plain text TXT / simple EML file. Do not include passwords, codes or private account details. No email access, link opening, network lookups or trained AI." Margin="0,6,0,0"/>
+                        <TextBlock Text="Paste text or import a selected plain text TXT / simple EML file. Do not include passwords, codes or private account details. No email access, link opening or network lookups. Optional historical spam model runs locally." Margin="0,6,0,0"/>
                     </StackPanel>
                     <TextBox Grid.Row="1" x:Name="MessageText" TextChanged="MessageEdited" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16384" VerticalScrollBarVisibility="Auto" Padding="10" AutomationProperties.Name="Message text for local review"/>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,8">
@@ -205,7 +205,11 @@
                         <Button x:Name="MessageReviewButton" Content="Review text" Click="ReviewMessage" Style="{StaticResource Primary}"/>
                         <Button x:Name="MessageClearButton" Content="Clear text and findings" Click="ClearMessage"/>
                     </StackPanel>
-                    <TextBlock Grid.Row="3" x:Name="MessageStatus" Text="No message reviewed" Margin="0,0,0,8"/>
+                    <StackPanel Grid.Row="3" Margin="0,0,0,8">
+                        <TextBlock x:Name="MessageStatus" Text="No message reviewed"/>
+                        <WrapPanel Margin="0,6,0,0"><Button x:Name="LocalModelReviewButton" Content="Run experimental local model" Click="ReviewLocalModel"/></WrapPanel>
+                        <TextBlock x:Name="LocalModelStatus" Text="Model not run. Historical English SMS research only." TextWrapping="Wrap" AutomationProperties.Name="Experimental local model result"/>
+                    </StackPanel>
                     <DataGrid Grid.Row="4" x:Name="MessageFindings" AutomationProperties.Name="Local message evidence"><DataGrid.Columns>
                         <DataGridTextColumn Header="Indicator" Binding="{Binding Indicator}" Width="2*"/>
                         <DataGridTextColumn Header="Evidence" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Evidence}" Width="2*"/>

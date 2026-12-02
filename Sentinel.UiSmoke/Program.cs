@@ -115,6 +115,9 @@ internal static class Program
         Check(Named<TextBlock>(window,"MessageStatus").Text.Contains("observations"),"message review UI action");
         Check(Named<DataGrid>(window,"MessageFindings").Items.Count>=2,"message evidence rendered");
         await Settle(window);
+        Named<Button>(window,"LocalModelReviewButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<TextBlock>(window,"LocalModelStatus").Text.Contains("not independently validated",StringComparison.OrdinalIgnoreCase),"experimental model result discloses benchmark limitations");
+        await Settle(window);
         Capture(window,Path.Combine(output,"messages.png"));
         Check(Named<Button>(window,"MessageImportButton").IsEnabled,"message file import available");
         Named<TextBox>(window,"MessageText").Text="Different message";

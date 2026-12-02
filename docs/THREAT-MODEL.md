@@ -36,3 +36,5 @@ UDP snapshot acquisition uses bounded native owner-PID tables for IPv4 and IPv6.
 The detailed digital twin retains at most 12 bounded snapshots in process memory; these may contain process names and network endpoints. Clear the retained comparison history or close the window; this is not secure erasure and does not erase other views or exported files. The reversible session review policy changes only Sentinel's observation cadence and advisory threshold; it never changes Windows security settings or opts in to collection.
 
 Incident context uses only retained session timeline entries, caps output at 50, and discloses discarded evidence. It does not infer filesystem authorship from process or network observations, or perform remediation.
+
+The experimental SMS model contains hashed aggregate token weights, not raw training records. Explicitly invoked local inference has bounded input, no network or account access, and no automatic security action. Historical holdout metrics do not validate modern scam detection. A negative result does not establish safety.

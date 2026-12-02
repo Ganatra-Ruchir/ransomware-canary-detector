@@ -107,6 +107,7 @@ internal static class Program
         Capture(window,Path.Combine(output,"folders.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Recovery"));
         await Settle(window);
+        Check(Named<Button>(window,"BatchCopyButton").IsEnabled && !Named<Button>(window,"BatchCancel").IsEnabled,"batch recovery requires explicit action");
         Capture(window,Path.Combine(output,"recovery.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Timeline"));
         await Settle(window);

@@ -1,109 +1,50 @@
-<div align="center">
+# Sentinel PC
 
-# 🛡️ Ransomware Canary Detector
+**A local Windows device-intelligence workspace, evolving from Ransomware Canary Detector.**
 
-### Early-Warning Defense Against Ransomware Attacks
+[![Checks](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml/badge.svg?branch=main-1)](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml)
 
-[![Python](https://img.shields.io/badge/Python-3.8+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Cross--Platform-blue?style=for-the-badge)]()
-[![Defense](https://img.shields.io/badge/Type-Defensive-success?style=for-the-badge)]()
+Understand what runs on your PC, what is installed, which TCP connections are visible and what changed since a session baseline. The first development preview is read-only. It is not an antivirus or continuous protection product.
 
-<p align="center">
-  <strong>A Python-based cybersecurity tool that detects ransomware attacks</strong><br/>
-  By monitoring sensitive folders using canary files and alerting when they're compromised.
-</p>
+## Try it on Windows
 
-> 🚨 **Get alerted the moment ransomware starts to strike!**
+Requires the .NET 10 SDK for development. From the repository root:
 
----
-
-</div>
-
-## 🎯 How It Works
-
-The detector uses a **canary file strategy** - a proven method in cybersecurity:
-
-1. 📁 **Creates hidden canary files** in protected folders
-2. 👁️ **Monitors them in real-time** for any changes
-3. 🚨 **Alerts immediately** when ransomware accesses/modifies/deletes them
-4. 📝 **Logs all activity** for forensic analysis
-
-## ✨ Features
-
-| Feature | Description |
-|---------|-------------|
-| 📂 **Real-time Monitoring** | Watches sensitive directories continuously |
-| 🦆 **Canary Files** | Uses decoy files as bait for ransomware |
-| 🔔 **Instant Alerts** | Immediate notification on suspicious activity |
-| ⚙️ **Configurable** | Customize folder targets via `config.yaml` |
-| 🧪 **Unit Tested** | Includes tests for key modules |
-| 📊 **Activity Logging** | Comprehensive threat logging |
-
-## 🛠️ Tech Stack
-
-<div align="center">
-
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![YAML](https://img.shields.io/badge/YAML-CB171E?style=flat-square&logo=yaml&logoColor=white)
-![Watchdog](https://img.shields.io/badge/Watchdog-4B8BBE?style=flat-square&logo=python&logoColor=white)
-
-</div>
-
-## 🚀 Quick Start
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/Ranchiro/ransomware-canary-detector.git
-cd ransomware-canary-detector
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run the detector
-python ransomware_canary_detector.py
+```powershell
+dotnet run --project Sentinel.Desktop
+dotnet run --project Sentinel.Tests -c Release
 ```
 
-### Configuration
+Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an installer or verified release; use only in a trusted test environment after reviewing the source and CI. Do not disable Windows security to run it.
 
-Edit `config.yaml` to customize:
-- Protected folder paths
-- Alert methods
-- Logging preferences
+## Working in the first foundation
 
-## 📁 Project Structure
+| Area | Capability |
+| --- | --- |
+| Overview | Actual snapshot counts, explicit partial/unavailable states |
+| Applications | Read-only registry uninstall entries, declared version and publisher |
+| Processes | Names, PIDs, working sets and start times where accessible |
+| Internet | TCP endpoint and state snapshot; no app attribution yet |
+| Storage | Capacity and available space for ready fixed drives |
+| Changes | Compare registry entries and fixed-drive free space with an in-memory baseline |
 
+The UI does not request administrator access, store snapshots on disk or transmit telemetry. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Read-only Windows / .NET probes] --> B[Bounded snapshot]
+  B --> C[Native WPF overview and detail tabs]
+  B --> D[Session baseline]
+  D --> E[Conservative difference report]
+  B --> E
 ```
-ransomware-canary-detector/
-├── ransomware_canary_detector.py  # Main script
-├── config.yaml                     # Configuration
-├── tests/                          # Unit tests
-├── LICENSE                         # MIT License
-└── README.md                       # Documentation
-```
 
-## 🛡️ Why Use Canary Detection?
+## Next stages
 
-- ⚡ **Faster than signature-based AV** - Detects zero-day ransomware
-- 🎯 **Low false positives** - Only alerts on actual file tampering
-- 💻 **Lightweight** - Minimal system resource usage
-- 🔒 **Defense in depth** - Complements existing security tools
+Application behavior passports with verified executable identity, supported process-to-network attribution, package inspection, consented file monitoring and canary tests, device security status, email file import, incident correlation, safe backup readiness and reversible user-approved policies. Local model research and trusted installer distribution require separate validation.
 
-## 👨‍💻 Author
+See [trust model](docs/THREAT-MODEL.md). Windows Defender should remain active. No claim of full protection, independent audit, signed release or real-world malware effectiveness.
 
-<div align="center">
-
-**Ruchir Ganatra**
-
-[![GitHub](https://img.shields.io/badge/GitHub-Ranchiro-181717?style=for-the-badge&logo=github)](https://github.com/Ranchiro)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin)](https://linkedin.com/in/ruchir-ganatra)
-
-</div>
-
----
-
-<div align="center">
-  <sub>🛡️ Protect your data before it's too late!</sub>
-</div>
+[MIT license](LICENSE).

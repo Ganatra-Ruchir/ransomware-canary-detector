@@ -1,0 +1,24 @@
+using Sentinel.Core;
+static void Check(bool ok, string name) { if (!ok) throw new Exception(name); Console.WriteLine("PASS " + name); }
+static Probe<T> P<T>(params T[] items) => new(items, "synthetic", true);
+static Snapshot S(Probe<ApplicationInfo> a, Probe<DriveInfoRow> d) => new(DateTimeOffset.UtcNow, P<ProcessInfo>(), a, d, P<ConnectionInfo>());
+var old = new ApplicationInfo("key-a", "Editor", "1", "Publisher");
+var changed = old with { Version = "2" };
+var other = new ApplicationInfo("key-b", "New", "1", "Unknown");
+var d = new DriveInfoRow("C:", 1000, 500);
+var before = S(P(old), P(d));
+var after = S(P(changed, other), P(d with { FreeBytes = 400 }));
+var diff = SnapshotDiff.Compare(before, after);
+Check(diff.Count == 3, "three observed changes");
+Check(diff.Any(x => x.Action == "Changed entry"), "version change");
+Check(diff.Any(x => x.Action == "New entry"), "new registry entry");
+Check(diff.Any(x => x.Detail.Contains("-100")), "free space delta");
+Check(SnapshotDiff.Compare(before, S(P<ApplicationInfo>(), P(d))).Any(x => x.Action == "Missing entry"), "missing entry not proof of uninstall");
+var partial = new Probe<ApplicationInfo>(Array.Empty<ApplicationInfo>(), "unavailable", false);
+Check(SnapshotDiff.Compare(before, S(partial, P(d))).All(x => x.Action != "Missing entry"), "partial snapshot cannot infer removal");
+Check(SnapshotDiff.Compare(before, before).Count == 0, "unchanged baseline");
+var live = SnapshotReader.Capture();
+Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
+Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");
+if (!OperatingSystem.IsWindows()) Check(!live.Applications.Complete, "unsupported Windows registry marked unknown");
+Console.WriteLine("All Sentinel checks completed. This is not a malware benchmark.");

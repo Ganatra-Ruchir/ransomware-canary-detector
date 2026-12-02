@@ -24,9 +24,9 @@ Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an 
 | Overview | Actual snapshot counts, explicit partial/unavailable states |
 | Applications | Read-only registry uninstall entries, declared version and publisher |
 | Processes | Names, PIDs, working sets and start times where accessible |
-| Internet | TCP endpoint and state snapshot; no app attribution yet |
+| Internet | TCP endpoints, state and Windows-reported owner PID (IPv4/IPv6); no verified executable identity |
 | Storage | Capacity and available space for ready fixed drives |
-| Changes | Compare registry entries and fixed-drive free space with an in-memory baseline |
+| Changes | Compare registry entries, process identities and fixed-drive free space with an in-memory baseline |
 
 The UI does not request administrator access, store snapshots on disk or transmit telemetry. No fake health scores. The prior Python ZIP remains archived in the repository; it is not used by this app.
 

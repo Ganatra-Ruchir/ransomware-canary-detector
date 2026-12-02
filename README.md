@@ -30,6 +30,7 @@ Windows CI builds a self-contained x64 preview artifact. It is unsigned, not an 
 | Passports | Process instances correlated by PID and start time across a bracketed TCP observation; executable identity not verified |
 | Timeline | Last 500 session snapshot and comparison records, clearable; no disk persistence |
 | Signature review | User-selected EXE/DLL, local Windows embedded Authenticode policy check; no live revocation or catalog coverage |
+| Folders | Opt-in nonrecursive selected-folder metadata observation, event type policy, stop and clear, bounded history; no blocking |
 | Canary | Explicitly select one existing test file up to 1 MiB; poll every five seconds while open; latch observed fingerprint differences; no prevention or ransomware verdict |
 | Message review | Local user-pasted text, explainable credential/payment/pressure and link indicators; no email account access, network lookup or trained classifier |
 | Recovery | Verified copy or restore of one selected local file to a new path, 64 MiB cap, never overwrite; not full-system backup |

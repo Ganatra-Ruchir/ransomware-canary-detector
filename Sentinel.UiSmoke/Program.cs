@@ -84,6 +84,12 @@ internal static class Program
         await Settle(window);
         Check(Named<DataGrid>(window,"SecurityGrid").Items.Count==4,"Windows security provider rows rendered");
         Check(Named<TextBlock>(window,"ReviewSummary").Text.Contains("not a safety verdict"),"review panel discloses limits");
+        var periodic=Named<CheckBox>(window,"PeriodicOptIn");
+        Check(periodic.IsChecked==false,"periodic observation opt-in by default");
+        periodic.IsChecked=true; periodic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<TextBlock>(window,"PeriodicStatus").Text.StartsWith("On"),"periodic observation explicitly enabled");
+        periodic.IsChecked=false; periodic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Named<TextBlock>(window,"PeriodicStatus").Text.StartsWith("Off"),"periodic observation explicitly stopped");
         Capture(window,Path.Combine(output,"overview.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Storage"));
         await Settle(window);

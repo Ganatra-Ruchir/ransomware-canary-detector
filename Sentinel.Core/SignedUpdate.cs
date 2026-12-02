@@ -12,6 +12,18 @@ public static class SignedUpdate
     public static VerifiedUpdate? Verify(ReadOnlySpan<byte> manifest, ReadOnlySpan<byte> signature,
         ReadOnlySpan<byte> trustedPublicKey, Version installed)
     {
+        return VerifyVersion(manifest,signature,trustedPublicKey,installed,false);
+    }
+
+    // A rollback reference must describe exactly the currently installed version.
+    // It does not authorize installing an arbitrary older release.
+    public static VerifiedUpdate? VerifyRollbackReference(ReadOnlySpan<byte> manifest,ReadOnlySpan<byte> signature,
+        ReadOnlySpan<byte> trustedPublicKey,Version installed) =>
+        VerifyVersion(manifest,signature,trustedPublicKey,installed,true);
+
+    private static VerifiedUpdate? VerifyVersion(ReadOnlySpan<byte> manifest,ReadOnlySpan<byte> signature,
+        ReadOnlySpan<byte> trustedPublicKey,Version installed,bool rollbackReference)
+    {
         if(manifest.Length is 0 or > ManifestLimit || signature.Length!=64 ||
             trustedPublicKey.Length is 0 or >1024) return null;
         try {
@@ -30,7 +42,8 @@ public static class SignedUpdate
             var tag=root.GetProperty("version").GetString();
             if(tag is null || tag.Length>32 || !Version.TryParse(tag,out var version) ||
                 version.Build<0 || version.Revision!=-1 || tag!=version.ToString(3) ||
-                version<=new Version(installed.Major,installed.Minor,Math.Max(0,installed.Build))) return null;
+                (rollbackReference ? version!=new Version(installed.Major,installed.Minor,Math.Max(0,installed.Build)) :
+                    version<=new Version(installed.Major,installed.Minor,Math.Max(0,installed.Build)))) return null;
             long size=root.GetProperty("bytes").GetInt64();
             var hash=root.GetProperty("sha256").GetString();
             if(size<=0 || size>PackageLimit || hash is null || hash.Length!=64 || !hash.All(Uri.IsHexDigit)) return null;

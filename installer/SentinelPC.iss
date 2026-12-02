@@ -1,6 +1,12 @@
 #ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif
+#ifndef PayloadDir
+  #define PayloadDir "..\publish"
+#endif
+#ifndef SetupOutputDir
+  #define SetupOutputDir "..\installer-output"
+#endif
 
 [Setup]
 AppId={{851D5D3B-C9E5-4E6A-B79F-B8AA453B8D01}
@@ -15,7 +21,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-OutputDir=..\installer-output
+OutputDir={#SetupOutputDir}
 OutputBaseFilename=SentinelPC-Setup
 Compression=lzma2
 SolidCompression=yes
@@ -37,7 +43,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
 
 [Files]
-Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{userprograms}\Sentinel PC"; Filename: "{app}\Sentinel.Desktop.exe"; WorkingDir: "{app}"

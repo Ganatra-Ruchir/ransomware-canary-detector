@@ -7,7 +7,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -18,6 +18,8 @@ jobs:
       - run: dotnet run --project Sentinel.Tests -c Release
       - name: Exercise native WPF window
         run: dotnet run --project Sentinel.UiSmoke -c Release -- ui-captures
+      - name: Check accessibility automation names, patterns and keyboard focus
+        run: dotnet run --project Sentinel.AccessibilitySmoke -c Release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: sentinel-wpf-runtime-captures
@@ -44,6 +46,9 @@ jobs:
       - name: Test setup lifecycle
         shell: pwsh
         run: ./installer/smoke-test.ps1
+      - name: Rehearse distinct-version upgrade and recovery
+        shell: pwsh
+        run: ./installer/test-upgrade-rollback.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: sentinel-pc-setup-unsigned

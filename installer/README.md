@@ -31,3 +31,7 @@ For a publisher-controlled Windows signing workstation:
 4. Re-run lifecycle tests on the exact signed package and generate new SHA-256 checksums after signing. Obtain explicit release approval. Do not distribute an unsigned artifact as a trusted release.
 
 Automatic installation remains disabled until a stable approved release channel, authenticated publisher pin/rotation strategy, rollback/recovery behavior, and signed-update integration tests are available. This gate is not evidence of a signed product.
+
+## Update recovery rehearsal and release gates
+
+The core update preparation check requires a signed newer candidate and a signed reference for the exact installed version, with both package streams matching their declared sizes and SHA-256 fingerprints. It does not launch installers. Windows CI rehearses an actual distinct-version upgrade and explicit reinstall of an older unsigned fixture on a disposable runner, checking registration, installed byte identity, window launch and preservation of an unrelated file. The fixture is never uploaded. This is not a signed rollout, crash-safe recovery or an automatic downgrade mechanism. Production installation still requires trusted publisher keys and Authenticode, independently reviewed key rotation/revocation, final handle-bound verification, explicit approval and interrupted-install recovery testing.

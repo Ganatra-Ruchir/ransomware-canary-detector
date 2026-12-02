@@ -12,3 +12,6 @@ Message review accepts only explicitly pasted text, capped at 16,384 characters 
 
 
 Verified backup/recovery is explicitly confirmed by the user and creates one new file on a local fixed drive (64 MiB cap), never overwriting an existing path. The source is read under a share-read lock and output bytes are verified with SHA-256. Interrupted copies can leave a new incomplete file; no automatic deletion is performed. This does not preserve all metadata, provide encryption or disaster recovery, or guarantee protection against an adversarial filesystem race. Use separate trusted backups.
+
+
+Folder observation uses an explicitly selected existing local fixed-drive folder and selected event types. It observes immediate child names, not file contents or subfolders. Events are best-effort and bounded to 500; overflow is disclosed. Stop disposes the watcher and clears the UI session. It does not enforce OS protection or prevent writes. Path checks do not establish an adversarial filesystem sandbox.

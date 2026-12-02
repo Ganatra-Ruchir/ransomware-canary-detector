@@ -1,0 +1,43 @@
+name: Sentinel PC checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project Sentinel.Tests -c Release
+      - run: dotnet publish Sentinel.Desktop -c Release -r win-x64 --self-contained true -o publish
+      - name: Verify output exists and record checksums
+        shell: pwsh
+        run: |
+          if (!(Test-Path publish/Sentinel.Desktop.exe)) { throw "Missing executable" }
+          Get-ChildItem publish -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content publish-checksums.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sentinel-pc-windows-preview-unsigned
+          path: |
+            publish/
+            publish-checksums.txt
+          if-no-files-found: error
+          retention-days: 7
+  portable-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project Sentinel.Tests -c Release

@@ -1,0 +1,47 @@
+<Window x:Class="Sentinel.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Sentinel PC" Width="1120" Height="780" MinWidth="800" MinHeight="600" Background="#F3F5F6" FontFamily="Segoe UI" FontSize="14"
+    Loaded="OnLoaded">
+    <Window.Resources>
+        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#22313A"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style TargetType="Button"><Setter Property="Padding" Value="16,10"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="MinHeight" Value="38"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#22313A"/><Setter Property="BorderBrush" Value="#CBD5D9"/><Setter Property="Cursor" Value="Hand"/></Style>
+        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#216B67"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#216B67"/></Style>
+        <Style TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E1E7E8"/><Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="RowHeight" Value="35"/><Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="AlternatingRowBackground" Value="#F6F8F8"/></Style>
+        <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,12,12"/><Setter Property="BorderBrush" Value="#DCE3E5"/><Setter Property="BorderThickness" Value="1"/></Style>
+    </Window.Resources>
+    <Grid Margin="28,20">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,18">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button x:Name="BaselineButton" Content="Save session baseline" Click="SaveBaseline" IsEnabled="False" AutomationProperties.Name="Save current snapshot as session baseline"/>
+                <Button x:Name="RefreshButton" Content="Refresh snapshot" Click="Refresh" Style="{StaticResource Primary}"/>
+            </StackPanel>
+            <StackPanel><TextBlock Text="Sentinel PC" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Device intelligence · Read-only preview" Foreground="#53666F" Margin="0,3,0,0"/></StackPanel>
+        </DockPanel>
+        <Border Grid.Row="1" Background="#E2EFED" CornerRadius="8" Padding="14,10" Margin="0,0,0,15">
+            <TextBlock x:Name="CaptureStatus" Text="No snapshot yet. Reading supported system information…" AutomationProperties.Name="Snapshot status"/>
+        </Border>
+        <TabControl Grid.Row="2" Background="White" BorderBrush="#DCE3E5" Padding="14" x:Name="Pages">
+            <TabItem Header="Overview">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="Understand your device" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="See what is running, what is installed and what has changed. No protection claim is made by this snapshot." Margin="0,5,0,18" Foreground="#53666F"/>
+                        <UniformGrid Columns="2">
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Installed entries" Foreground="#53666F"/><TextBlock x:Name="AppsCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="AppsStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Running processes" Foreground="#53666F"/><TextBlock x:Name="ProcessCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="ProcessStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Observed TCP connections" Foreground="#53666F"/><TextBlock x:Name="ConnectionCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Fixed drives" Foreground="#53666F"/><TextBlock x:Name="DriveCount" Text="—" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="DriveStatus" Text="Not collected"/></StackPanel></Border>
+                        </UniformGrid>
+                        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Session change history" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="BaselineStatus" Text="Save a baseline, then refresh to compare registry entries and drive free space." Margin="0,6,0,0"/><TextBlock Text="Nothing is uploaded or stored on disk. Close the application to clear the session." Foreground="#53666F" Margin="0,8,0,0"/></StackPanel></Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Applications"><DataGrid x:Name="AppsGrid" AutomationProperties.Name="Installed application registry entries"><DataGrid.Columns><DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/><DataGridTextColumn Header="Declared publisher (not verified)" Binding="{Binding Publisher}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Processes"><DataGrid x:Name="ProcessGrid" AutomationProperties.Name="Running processes"><DataGrid.Columns><DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/><DataGridTextColumn Header="Working set (bytes)" Binding="{Binding MemoryBytes, StringFormat=N0, TargetNullValue=Unknown}" Width="*"/><DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Internet"><DataGrid x:Name="NetworkGrid" AutomationProperties.Name="TCP connection snapshot, application identity unknown"><DataGrid.Columns><DataGridTextColumn Header="Local endpoint" Binding="{Binding Local}" Width="2*"/><DataGridTextColumn Header="Remote endpoint" Binding="{Binding Remote}" Width="2*"/><DataGridTextColumn Header="TCP state" Binding="{Binding State}" Width="*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Storage"><DataGrid x:Name="DriveGrid" AutomationProperties.Name="Fixed drive storage"><DataGrid.Columns><DataGridTextColumn Header="Drive" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Capacity (bytes)" Binding="{Binding TotalBytes, StringFormat=N0}" Width="2*"/><DataGridTextColumn Header="Available (bytes)" Binding="{Binding FreeBytes, StringFormat=N0}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
+        </TabControl>
+        <TextBlock Grid.Row="3" Text="Local only · No administrator access requested · No file contents, command lines, email or traffic payloads collected" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+    </Grid>
+</Window>

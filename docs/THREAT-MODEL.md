@@ -1,0 +1,9 @@
+# Sentinel PC trust model
+
+The initial desktop process runs as the current user. It collects read-only snapshots of running process names, identifiers, working sets and start times; registry uninstall metadata; fixed-drive capacity; and TCP endpoints. All snapshots remain in memory. It does not read file contents, command lines, clipboard, credentials, email, packet contents or protected-process memory. No outbound network calls are made by the app. Local endpoint addresses and installed application metadata may be sensitive. Do not treat declared publisher names as signatures.
+
+Coverage is partial: registry entries are not complete MSI/MSIX/package inventories, a connection snapshot has no process attribution, and access-denied or racing processes are unknown. No background monitoring, file protection, malware detection or containment is implemented. No health score is shown. Baselines are session-only and cannot establish tamper evidence. Storage deltas do not imply malicious modification.
+
+Future privileged operations must be isolated in a least-privilege service with narrow authenticated IPC, explicit user approvals, audit records and reversible changes. No generic shell, remote control, credential collection, Defender disabling or covert monitoring. Preserve user ownership and scope. Windows security and antivirus remain enabled. Independently validate the service, data retention, installer and update chain before distribution.
+
+The historical ZIP and old PRs are preserved but not trusted or executed. The older draft included optional shutdown and email credentials; neither is part of this desktop foundation.

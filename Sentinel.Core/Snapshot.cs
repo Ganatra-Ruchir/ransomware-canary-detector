@@ -8,7 +8,7 @@ namespace Sentinel.Core;
 public sealed record ProcessInfo(int Pid, string Name, long? MemoryBytes, DateTimeOffset? StartedAt);
 public sealed record ApplicationInfo(string Identity, string Name, string Version, string Publisher);
 public sealed record DriveInfoRow(string Name, long TotalBytes, long FreeBytes);
-public sealed record ConnectionInfo(string Local, string Remote, string State);
+public sealed record ConnectionInfo(string Local, string Remote, string State, uint? OwnerPid = null);
 public sealed record Probe<T>(IReadOnlyList<T> Items, string Status, bool Complete);
 public sealed record Snapshot(DateTimeOffset CapturedAt, Probe<ProcessInfo> Processes, Probe<ApplicationInfo> Applications,
     Probe<DriveInfoRow> Drives, Probe<ConnectionInfo> Connections);
@@ -96,6 +96,10 @@ public static class SnapshotReader
 
     public static Probe<ConnectionInfo> Connections()
     {
+        if (OperatingSystem.IsWindows()) {
+            try { return TcpOwnerReader.Capture(); }
+            catch (Exception e) when (Expected(e) || e is DllNotFoundException or EntryPointNotFoundException) { return Unknown<ConnectionInfo>(); }
+        }
         try {
             var all = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections();
             var rows = all.Take(Limit).Select(c => new ConnectionInfo(c.LocalEndPoint.ToString(),

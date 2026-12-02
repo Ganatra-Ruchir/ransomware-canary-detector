@@ -42,5 +42,38 @@ public partial class MainWindow : Window
             capturing = false; RefreshButton.IsEnabled = true; BaselineButton.IsEnabled = current is not null;
         }
     }
+    private string? reviewedHash;
+    private async void ReviewFile(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose one local file to fingerprint", CheckFileExists = true, Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        reviewedHash = null;
+        ReviewFileButton.IsEnabled = false; CompareFileButton.IsEnabled = false;
+        ReviewFileName.Text = System.IO.Path.GetFileName(dialog.FileName);
+        ObservedHash.Text = "";
+        FileReviewStatus.Text = "Reading selected file locally…";
+        HashComparison.Text = "";
+        try
+        {
+            var path = dialog.FileName;
+            var result = await Task.Run(() => FileIntegrity.ReviewSelectedFile(path));
+            reviewedHash = result.Sha256;
+            ObservedHash.Text = result.Sha256 ?? "";
+            FileReviewStatus.Text = result.Bytes.HasValue ? $"{result.Status} · {result.Bytes.Value:N0} bytes" : result.Status;
+        }
+        catch (Exception)
+        {
+            FileReviewStatus.Text = "Review failed; no fingerprint available.";
+        }
+        finally
+        {
+            ReviewFileButton.IsEnabled = true;
+            CompareFileButton.IsEnabled = reviewedHash is not null;
+        }
+    }
+    private void CompareFile(object sender, RoutedEventArgs e)
+    {
+        HashComparison.Text = FileIntegrity.Compare(reviewedHash, ExpectedHash.Text.Trim());
+    }
     private static string Count<T>(Probe<T> p) => p.Complete ? p.Items.Count.ToString("N0") : p.Items.Count == 0 ? "Unknown" : $"{p.Items.Count:N0}+";
 }

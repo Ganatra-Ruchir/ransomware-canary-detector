@@ -164,6 +164,28 @@ var manyLinks = MessageReview.Analyze(string.Join(" ",Enumerable.Repeat("https:/
 Check(manyLinks.LinksExamined==MessageReview.MaxLinks && manyLinks.Status.Contains("Partial"),"link count bounded and partial disclosed");
 Check(MessageReview.Analyze("").Findings.Count==0,"empty message does not create evidence");
 
+if (OperatingSystem.IsWindows()) {
+    var root = Path.Combine(Path.GetTempPath(),"sentinel-copy-"+Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try {
+        var source = Path.Combine(root,"source.txt");
+        var backup = Path.Combine(root,"backup.txt");
+        var restored = Path.Combine(root,"restored.txt");
+        File.WriteAllText(source,"original contents");
+        var known = FileIntegrity.ReviewSelectedFile(source);
+        var copied = VerifiedCopy.Create(source,backup,known.Sha256);
+        Check(copied.Created && copied.Verified && copied.Sha256==known.Sha256 && File.ReadAllText(backup)=="original contents","real verified backup");
+        Check(!VerifiedCopy.Create(source,backup).Created && File.ReadAllText(backup)=="original contents","existing destination never overwritten");
+        Check(!VerifiedCopy.Create(source,source).Created && File.ReadAllText(source)=="original contents","source never overwritten");
+        Check(!VerifiedCopy.Create(backup,restored,new string('0',64)).Created && !File.Exists(restored),"wrong recovery fingerprint refuses writes");
+        Check(VerifiedCopy.Create(backup,restored,known.Sha256).Verified && File.ReadAllText(restored)=="original contents","verified recovery to new file");
+        Check(!VerifiedCopy.Create(source,Path.Combine(root,"missing","file.txt")).Created,"missing destination folder refused");
+        Check(!VerifiedCopy.Create(source,backup+":stream").Created,"alternate stream destination refused");
+        Check(!VerifiedCopy.Create(source,"relative.txt").Created,"relative destination refused");
+        Check(!VerifiedCopy.Create(source,@"\\server\share\backup.txt").Created,"UNC destination refused");
+    } finally { Directory.Delete(root,true); }
+} else Check(!VerifiedCopy.Create("source.txt","destination.txt").Created,"unsupported platform refuses copy");
+
 var live = SnapshotReader.Capture();
 Check(live.Processes.Items.Count <= 10000 && live.Applications.Items.Count <= 10000 && live.Connections.Items.Count <= 10000, "real local probes bounded");
 Check(live.Processes.Items.Any(x => x.Pid == Environment.ProcessId), "current process observed");

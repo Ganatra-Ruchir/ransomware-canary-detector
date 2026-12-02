@@ -247,10 +247,14 @@
             </TabItem>
             <TabItem Header="Passports">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Margin="8,8,8,12" Text="Process instances observed around the network snapshot. Counts are observed endpoints, not traffic volumes or verified executable identity."/>
+                    <TextBlock DockPanel.Dock="Top" Margin="8,8,8,12" Text="Process instances across consecutive snapshots. Endpoint counts are observations, not traffic volumes. Select a row for its session peaks."/>
                     <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="8,10,8,0">
                         <StackPanel>
-                            <Button x:Name="ProcessReviewButton" Content="Inspect selected executable" Click="InspectProcessExecutable" IsEnabled="False" HorizontalAlignment="Left"/>
+                            <WrapPanel>
+                                <Button x:Name="ProcessReviewButton" Content="Inspect selected executable" Click="InspectProcessExecutable" IsEnabled="False"/>
+                                <Button x:Name="ClearBehaviorButton" Content="Clear behavior history" Click="ClearBehavior" Margin="8,0,0,0"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="BehaviorDetails" Text="Select a process to review its consecutive observations." TextWrapping="Wrap" Margin="0,6,0,4" AutomationProperties.Name="Selected process behavior history"/>
                             <TextBlock x:Name="ProcessReviewStatus" Text="Select a process, then explicitly inspect its executable." Margin="0,6,0,4" FontWeight="SemiBold"/>
                             <TextBlock x:Name="ProcessReviewPath"/>
                             <TextBlock x:Name="ProcessReviewHash"/>
@@ -263,6 +267,8 @@
                         <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/>
                         <DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/>
                         <DataGridTextColumn Header="TCP observed" Binding="{Binding ObservedTcpEndpoints, TargetNullValue=Unknown}" Width="*"/>
+                        <DataGridTextColumn Header="UDP binds" Binding="{Binding ObservedUdpEndpoints, TargetNullValue=Unknown}" Width="*"/>
+                        <DataGridTextColumn Header="Samples" Binding="{Binding SessionSamples, TargetNullValue=Unknown}" Width="*"/>
                         <DataGridTextColumn Header="Evidence" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Evidence}" Width="3*"/>
                     </DataGrid.Columns></DataGrid>
                 </DockPanel>

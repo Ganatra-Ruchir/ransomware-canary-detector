@@ -30,21 +30,10 @@
                         <TextBlock x:Name="VisualSnapshot" Text="Waiting for local snapshot" Margin="0,4,0,10" Foreground="#53666F"/>
                         <WrapPanel Margin="0,0,0,10"><Button Content="Scan for threats" Click="OpenScanFromOverview" Style="{StaticResource Primary}"/><Button Content="Explore network" Click="OpenNetworkFromOverview"/></WrapPanel>
                         <StackPanel Margin="0,0,0,12"><CheckBox x:Name="PeriodicOptIn" Content="Refresh snapshots periodically while open" IsChecked="False" Click="TogglePeriodicSnapshots"/><TextBlock x:Name="PeriodicStatus" Text="Off · manual refresh only. No background service." Foreground="#53666F" Margin="0,4,0,0"/></StackPanel>
-                        <Expander Header="Session review policy" Margin="0,0,0,12">
-                            <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="Adjust Sentinel's review interval and storage advisory threshold. No Windows settings change; applying never starts monitoring." Margin="0,0,0,8"/>
-                                <WrapPanel>
-                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Refresh interval"/><ComboBox x:Name="PolicyInterval" SelectedIndex="0" MinWidth="140" AutomationProperties.Name="Refresh interval"><ComboBoxItem Content="1 minute"/><ComboBoxItem Content="2 minutes"/><ComboBoxItem Content="5 minutes"/></ComboBox></StackPanel>
-                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Storage advisory below"/><ComboBox x:Name="PolicyStorage" SelectedIndex="1" MinWidth="140" AutomationProperties.Name="Low storage percent"><ComboBoxItem Content="5%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="15%"/><ComboBoxItem Content="20%"/></ComboBox></StackPanel>
-                                </WrapPanel>
-                                <WrapPanel><Button Content="Apply review policy" Click="ApplyReviewPolicy"/><Button x:Name="PolicyUndo" Content="Undo last policy" Click="UndoReviewPolicy" IsEnabled="False"/></WrapPanel>
-                                <TextBlock x:Name="PolicyStatus" Text="1 minute · 10% storage threshold · session only" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="Active review policy"/>
-                            </StackPanel>
-                        </Expander>
                         <UniformGrid Columns="5">
-                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Installed entries" Foreground="#53666F"/><TextBlock x:Name="AppsCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="AppsStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Installed apps" Foreground="#53666F"/><TextBlock x:Name="AppsCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="AppsStatus" Text="Not collected"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Running processes" Foreground="#53666F"/><TextBlock x:Name="ProcessCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="ProcessStatus" Text="Not collected"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Observed TCP connections" Foreground="#53666F"/><TextBlock x:Name="ConnectionCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="TCP connections" Foreground="#53666F"/><TextBlock x:Name="ConnectionCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionStatus" Text="Not collected"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Fixed drives" Foreground="#53666F"/><TextBlock x:Name="DriveCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="DriveStatus" Text="Not collected"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,0,8"><StackPanel><TextBlock Text="UDP binds" Foreground="#53666F"/><TextBlock x:Name="VisualUdp" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="VisualUdpStatus" Text="Not collected"/></StackPanel></Border>
                         </UniformGrid>
@@ -56,6 +45,17 @@
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Drive capacity" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualStorage" AutomationProperties.Name="Drive capacity chart"/></StackPanel></Border>
                             <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Application publishers" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualPublishers" AutomationProperties.Name="Publisher chart"/></StackPanel></Border>
                         </UniformGrid>
+                        <Expander Header="Session review policy" Margin="0,0,0,12">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="Adjust Sentinel's review interval and storage advisory threshold. No Windows settings change; applying never starts monitoring." Margin="0,0,0,8"/>
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Refresh interval"/><ComboBox x:Name="PolicyInterval" SelectedIndex="0" MinWidth="140" AutomationProperties.Name="Refresh interval"><ComboBoxItem Content="1 minute"/><ComboBoxItem Content="2 minutes"/><ComboBoxItem Content="5 minutes"/></ComboBox></StackPanel>
+                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Storage advisory below"/><ComboBox x:Name="PolicyStorage" SelectedIndex="1" MinWidth="140" AutomationProperties.Name="Low storage percent"><ComboBoxItem Content="5%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="15%"/><ComboBoxItem Content="20%"/></ComboBox></StackPanel>
+                                </WrapPanel>
+                                <WrapPanel><Button Content="Apply review policy" Click="ApplyReviewPolicy"/><Button x:Name="PolicyUndo" Content="Undo last policy" Click="UndoReviewPolicy" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="PolicyStatus" Text="1 minute · 10% storage threshold · session only" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="Active review policy"/>
+                            </StackPanel>
+                        </Expander>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">

@@ -15,7 +15,7 @@ public partial class MainWindow
         if(visualHistory.Count>12)visualHistory.RemoveAt(0);
         var v=DashboardProjection.Build(snapshot,visualHistory);
         DrawBars(VisualMemory,v.Memory,false);
-        DrawBars(VisualNetwork,v.Network,false);
+        DrawNetworkMix(VisualNetwork,v.Network);
         DrawBars(VisualStorage,v.Storage,true);
         DrawBars(VisualPublishers,v.Publishers,false);
         DrawTrend(VisualTrend,v.Trend);
@@ -47,6 +47,45 @@ public partial class MainWindow
             bar.ColumnDefinitions.Add(new(){Width=new GridLength(1-share,GridUnitType.Star)});
             if(share>0)bar.Children.Add(new Border{Background=AccentBrush,CornerRadius=new CornerRadius(3)});
             host.Children.Add(bar);
+        }
+    }
+    private static void DrawNetworkMix(StackPanel host,VisualPanel p)
+    {
+        host.Children.Clear();host.Children.Add(Label(p.Detail));
+        double total=p.Rows.Sum(x=>x.Value);
+        if(total<=0){host.Children.Add(Label("No observed TCP states."));return;}
+        var palette=new[]{Color.FromRgb(48,94,153),Color.FromRgb(89,135,173),Color.FromRgb(129,166,192),Color.FromRgb(165,186,209),Color.FromRgb(99,111,137),Color.FromRgb(186,198,212)};
+        var ring=new Canvas{Width=124,Height=124};
+        double angle=-90;
+        for(int i=0;i<p.Rows.Count;i++)
+        {
+            var row=p.Rows[i];double sweep=360*row.Value/total;
+            var brush=new SolidColorBrush(palette[i%palette.Length]);
+            if(sweep>=359.999)
+            {
+                var circle=new Ellipse{Width=100,Height=100,Stroke=brush,StrokeThickness=18};
+                Canvas.SetLeft(circle,12);Canvas.SetTop(circle,12);ring.Children.Add(circle);
+            }
+            else if(sweep>0)
+            {
+                Point At(double a)=>new(62+50*Math.Cos(a*Math.PI/180),62+50*Math.Sin(a*Math.PI/180));
+                var segment=new PathFigure{StartPoint=At(angle)};
+                segment.Segments.Add(new ArcSegment(At(angle+sweep),new Size(50,50),0,sweep>180,SweepDirection.Clockwise,true));
+                var geometry=new PathGeometry();geometry.Figures.Add(segment);
+                ring.Children.Add(new System.Windows.Shapes.Path{Data=geometry,Stroke=brush,StrokeThickness=18,ToolTip=row.Label+" "+row.Display});
+            }
+            angle+=sweep;
+        }
+        var number=new TextBlock{Text=total.ToString("N0"),FontSize=20,FontWeight=FontWeights.SemiBold,Width=124,TextAlignment=TextAlignment.Center};
+        Canvas.SetTop(number,47);ring.Children.Add(number);
+        host.Children.Add(ring);
+        for(int i=0;i<p.Rows.Count;i++)
+        {
+            var row=p.Rows[i];var line=new DockPanel{Margin=new Thickness(0,2,0,0)};
+            var swatch=new Border{Width=8,Height=8,Background=new SolidColorBrush(palette[i%palette.Length]),Margin=new Thickness(0,0,6,0)};
+            DockPanel.SetDock(swatch,Dock.Left);line.Children.Add(swatch);
+            var count=Label(row.Display);DockPanel.SetDock(count,Dock.Right);line.Children.Add(count);
+            line.Children.Add(Label(row.Label));host.Children.Add(line);
         }
     }
     private static void DrawTrend(StackPanel host,VisualPanel p)

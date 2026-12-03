@@ -7,7 +7,7 @@ public static class DashboardProjection
     public static DashboardVisuals Build(Snapshot s,IReadOnlyList<DeviceHistoryPoint> history)
     {
         var memory=s.Processes.Items.Where(p=>p.MemoryBytes is >=0).OrderByDescending(p=>p.MemoryBytes).Take(5)
-            .Select(p=>new VisualDatum(p.Name+" · "+p.Pid,p.MemoryBytes!.Value/1048576d,$"{p.MemoryBytes.Value/1048576d:N1} MiB")).ToArray();
+            .Select(p=>new VisualDatum(p.Name+" · "+p.Pid,p.MemoryBytes.GetValueOrDefault()/1048576d,$"{p.MemoryBytes.GetValueOrDefault()/1048576d:N1} MiB")).ToArray();
         var network=s.Connections.Items.GroupBy(c=>c.State).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key)
             .Take(6).Select(g=>new VisualDatum(g.Key,g.Count(),g.Count().ToString("N0"))).ToArray();
         var storage=s.Drives.Items.Where(d=>d.TotalBytes>0&&d.FreeBytes>=0&&d.FreeBytes<=d.TotalBytes).Take(5)

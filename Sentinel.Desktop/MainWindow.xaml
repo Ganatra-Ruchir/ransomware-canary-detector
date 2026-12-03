@@ -86,6 +86,22 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12"><TextBlock Text="UDP bound endpoints" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Windows reports local bind endpoints and owner PIDs, not remote peers, traffic or executable trust." Margin="0,6,0,8"/><TextBlock x:Name="UdpStatus" Text="No observation yet"/></StackPanel>
                     <DataGrid x:Name="UdpGrid" AutomationProperties.Name="UDP bound endpoint ownership"><DataGrid.Columns><DataGridTextColumn Header="Local endpoint" Binding="{Binding Local}" Width="3*"/><DataGridTextColumn Header="Reported owner PID" Binding="{Binding OwnerPid, TargetNullValue=Unknown}" Width="2*"/></DataGrid.Columns></DataGrid>
                 </DockPanel></TabItem>
+                <TabItem Header="Peer map"><DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock Text="Geographic peer coordinates" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="Offline coordinate grid, not a route map. Import ip,latitude,longitude CSV from a source you trust; no automatic lookup." Margin="0,4,0,6"/>
+                        <WrapPanel><Button x:Name="MapImport" Content="Import location CSV" Click="ImportPeerLocations"/><Button Content="Clear locations" Click="ClearPeerLocations"/></WrapPanel>
+                        <TextBlock x:Name="MapStatus" Text="No snapshot yet." TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <local:PeerCoordinateView x:Name="PeerMapGraphic" Height="145" AutomationProperties.Name="Imported peer latitude and longitude plot"/>
+                        <TextBlock Text="Latitude: 90° north at top, 90° south at bottom. Longitude: 180° west to 180° east." FontSize="11"/>
+                    </StackPanel>
+                    <DataGrid x:Name="MapRows" AutomationProperties.Name="Matched imported peer coordinates"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Peer IP" Binding="{Binding Address}" Width="2*"/>
+                        <DataGridTextColumn Header="Latitude" Binding="{Binding Latitude}" Width="*"/>
+                        <DataGridTextColumn Header="Longitude" Binding="{Binding Longitude}" Width="*"/>
+                        <DataGridTextColumn Header="Observed rows" Binding="{Binding ObservedEndpoints}" Width="*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel></TabItem>
                 </TabControl></TabItem>
             <TabItem Header="Storage"><TabControl x:Name="StorageViews" Padding="6"><TabItem Header="Drives"><DataGrid x:Name="DriveGrid" AutomationProperties.Name="Fixed drive storage"><DataGrid.Columns><DataGridTextColumn Header="Drive" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Capacity (bytes)" Binding="{Binding TotalBytes, StringFormat=N0}" Width="2*"/><DataGridTextColumn Header="Available (bytes)" Binding="{Binding FreeBytes, StringFormat=N0}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
                 <TabItem Header="Folder review">
@@ -412,6 +428,15 @@
                             <TextBlock Text="Compare the latest snapshot with one of the last 12 observations in this session. Detailed evidence stays in memory. Differences are observations, not causes or safety verdicts." Margin="0,6,0,8"/>
                             <WrapPanel><ComboBox x:Name="TwinEarlier" DisplayMemberPath="Label" Width="290" SelectionChanged="TwinSelectionChanged" AutomationProperties.Name="Earlier device observation"/><Button Content="Clear retained snapshots" Click="ClearTwin" Margin="8,0,0,0"/></WrapPanel>
                             <TextBlock x:Name="TwinStatus" Text="Capture at least two snapshots to compare." TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                                <local:DeviceTwinScene x:Name="TwinScene" Height="125" AutomationProperties.Name="Schematic 3D device layers"/>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <TextBlock Text="Interactive device layers" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Bottom to top: apps, processes, TCP, drives. Width is logarithmic count; gray means incomplete. Not physical hardware." FontSize="12"/>
+                                    <TextBlock x:Name="TwinVisualStatus" Text="No retained frame." FontSize="12" Margin="0,4,0,0"/>
+                                    <Slider Minimum="-180" Maximum="180" Value="25" ValueChanged="RotateTwin" AutomationProperties.Name="Rotate schematic device" Margin="0,5,0,0"/>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                         <DataGrid x:Name="TwinGrid" AutomationProperties.Name="Device observation differences"><DataGrid.Columns>
                             <DataGridTextColumn Header="Area" Binding="{Binding Area}" Width="2*"/>
@@ -427,8 +452,12 @@
                             <TextBlock Text="Review monitoring incidents" FontSize="22" FontWeight="SemiBold"/>
                             <TextBlock Text="Selected-file changes and coverage warnings with nearby snapshot context. Timing alone cannot identify a responsible process. No automatic actions." TextWrapping="Wrap" Margin="0,6,0,8"/>
                             <TextBlock x:Name="IncidentStatus" Text="No retained incident observations." TextWrapping="Wrap"/>
+                            <CheckBox x:Name="IncidentMotion" Content="Animate evidence review workflow" IsChecked="True" Click="SetIncidentMotion" Margin="0,6,0,0"/>
+                            <local:IncidentWorkflowView x:Name="IncidentFlow" Height="48" AutomationProperties.Name="Selected incident review workflow, not causal attribution"/>
+                            <UniformGrid Columns="3"><TextBlock Text="Observed trigger" TextAlignment="Center"/><TextBlock Text="Nearby evidence" TextAlignment="Center"/><TextBlock Text="Manual review" TextAlignment="Center"/></UniformGrid>
+                            <TextBlock x:Name="IncidentDetail" Text="Select an observation to see the evidence workflow." TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
-                        <DataGrid x:Name="IncidentGrid" AutomationProperties.Name="Incident observation context"><DataGrid.Columns>
+                        <DataGrid x:Name="IncidentGrid" SelectionChanged="IncidentSelection" AutomationProperties.Name="Incident observation context"><DataGrid.Columns>
                             <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding ObservedAt}" Width="2*"/>
                             <DataGridTextColumn Header="Trigger" Binding="{Binding Trigger}" Width="2*"/>
                             <DataGridTextColumn Header="Nearby evidence" Binding="{Binding Context}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>

@@ -102,6 +102,10 @@ internal static class Program
         await Settle(window);
         Check(Named<TextBlock>(window,"UdpStatus").Text.Contains("endpoints"),"UDP observation coverage rendered");
         Capture(window,Path.Combine(output,"udp.png"));
+        Named<TabControl>(window,"NetworkViews").SelectedIndex=2;
+        await Settle(window);
+        Check(Named<DataGrid>(window,"MapRows").Items.Count==0 && Named<TextBlock>(window,"MapStatus").Text.Contains("0 matched"),"peer map has no fabricated coordinates");
+        Capture(window,Path.Combine(output,"peer-map.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Storage"));
         await Settle(window);
         Named<TabControl>(window,"StorageViews").SelectedIndex=1;
@@ -177,7 +181,13 @@ internal static class Program
         historyTabs.SelectedIndex=2;
         await Settle(window);
         Check(Named<ComboBox>(window,"TwinEarlier").Items.Count>=1 && Named<DataGrid>(window,"TwinGrid").Items.Count>=9,"actual device snapshot comparison rendered");
+        Check(Named<TextBlock>(window,"TwinVisualStatus").Text.Contains("processes"),"3D scene uses retained frame");
+        Named<DeviceTwinScene>(window,"TwinScene").Angle=60;
+        Check(Named<DeviceTwinScene>(window,"TwinScene").Angle==60,"3D device rotation");
         Capture(window,Path.Combine(output,"digital-twin.png"));
+        historyTabs.SelectedIndex=3;
+        await Settle(window);
+        Capture(window,Path.Combine(output,"incident-workflow.png"));
         historyTabs.SelectedIndex=1;
         await Settle(window);
         Named<Button>(window,"HistoryClear").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

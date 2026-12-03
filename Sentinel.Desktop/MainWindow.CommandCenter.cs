@@ -22,6 +22,7 @@ public partial class MainWindow
         VisualUdp.Text=snapshot.Udp is null?"—":Count(snapshot.Udp);
         VisualUdpStatus.Text=snapshot.Udp?.Status??"Unavailable";
         NetworkOrbit.Update(snapshot.Connections.Items.Count,snapshot.Udp?.Items.Count,snapshot.Connections.Complete);
+        RenderPeerMap();
         VisualSnapshot.Text=$"Observed {snapshot.CapturedAt.ToLocalTime():HH:mm:ss} · local snapshot";
     }
     private static readonly Brush AccentBrush=new SolidColorBrush(Color.FromRgb(48,94,153));

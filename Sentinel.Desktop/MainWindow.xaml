@@ -143,6 +143,13 @@
                                 <TextBox x:Name="MalwareHashes" AcceptsReturn="True" MaxLength="16896" Height="48" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Optional SHA-256 deny list"/>
                             </StackPanel>
                         </Expander>
+                        <Expander Header="Watch selected folder (session only)" Margin="0,4,0,4">
+                            <StackPanel>
+                                <TextBlock Text="Review new direct-child file changes locally while open. No initial scan, provider calls or execution blocking." TextWrapping="Wrap"/>
+                                <WrapPanel><Button x:Name="MalwareWatchStart" Content="Start folder watch" Click="StartMalwareWatch"/><Button x:Name="MalwareWatchStop" Content="Stop watch" Click="StopMalwareWatch" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="MalwareWatchStatus" Text="Off." TextWrapping="Wrap" AutomationProperties.Name="Folder watch status"/>
+                            </StackPanel>
+                        </Expander>
                         <Expander Header="Manual isolation and restore" Margin="0,4,0,4">
                             <StackPanel>
                                 <TextBlock Text="Renames a selected detection in place; not hardened quarantine. File remains accessible. Only user-profile files outside AppData." TextWrapping="Wrap"/>

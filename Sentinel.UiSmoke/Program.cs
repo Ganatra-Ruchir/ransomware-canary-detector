@@ -112,6 +112,7 @@ internal static class Program
         await Settle(window);
         Check(Named<CheckBox>(window,"MalwareProvider").IsChecked==false && !Named<Button>(window,"MalwareCancel").IsEnabled && !Named<Button>(window,"MalwareIsolate").IsEnabled,"malware provider opt-in and isolation disabled without evidence");
         Check(Named<Button>(window,"MalwareFolder").IsEnabled,"folder scan available");
+        Check(Named<Button>(window,"MalwareWatchStart").IsEnabled && !Named<Button>(window,"MalwareWatchStop").IsEnabled,"folder watch opt-in only");
         Capture(window,Path.Combine(output,"malware-scan.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Messages"));
         await Settle(window);

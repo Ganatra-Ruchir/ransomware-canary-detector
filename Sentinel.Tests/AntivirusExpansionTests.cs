@@ -58,6 +58,15 @@ internal static class AntivirusExpansionTests
             check(MalwareScope.Collect(root, false).Paths.Count == 1, "nonrecursive scope");
             check(MalwareScope.Collect(root, true).Paths.Count == 2, "bounded recursive scope");
             using (var cancel = new CancellationTokenSource()) { cancel.Cancel(); check(MalwareScope.Collect(root, true, cancel.Token).Partial, "cancelled scope not complete"); }
+            using (var watcher = new MalwareWatchSession(root))
+            {
+                var watched = Path.Combine(root, "watched.txt");
+                File.WriteAllText(watched, "benign event fixture");
+                bool observed = SpinWait.SpinUntil(() => watcher.Drain().Paths.Contains(watched, StringComparer.OrdinalIgnoreCase), 5000);
+                check(observed, "real Windows selected-folder change queued");
+                watcher.Dispose();
+                check(watcher.Drain().Paths.Count == 0, "stopped watch drains no files");
+            }
             var blocked = file + FileIsolation.Suffix;
             File.WriteAllText(blocked, "existing");
             check(!FileIsolation.Change(file, actual, false).Changed && File.ReadAllText(blocked) == "existing", "isolation never overwrites");

@@ -15,10 +15,12 @@ public partial class MainWindow : Window
     private readonly DeviceTwin twin = new();
     private readonly ReviewPolicySession reviewPolicy = new();
     private void ClearTimeline(object sender, RoutedEventArgs e) { timeline.Clear(); RenderTimeline(); }
-    private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; var incidents=IncidentContext.Build(timeline.Entries,timeline.Discarded); IncidentGrid.ItemsSource=incidents; IncidentStatus.Text=$"{incidents.Count} retained incident observations (maximum 50) · not a threat verdict"; }
+    private void RenderTimeline() { TimelineGrid.ItemsSource = timeline.Entries; TimelineStatus.Text = $"{timeline.Entries.Count} records · {timeline.Discarded} older records discarded · memory only"; var incidents=IncidentContext.Build(timeline.Entries,timeline.Discarded); IncidentGrid.ItemsSource=incidents; IncidentGrid.SelectedItem=incidents.FirstOrDefault(); IncidentStatus.Text=$"{incidents.Count} retained incident observations (maximum 50) · not a threat verdict"; }
     public MainWindow()
     {
         InitializeComponent();
+        NetworkOrbit.Motion=VisualMotion.IsChecked==true;
+        IncidentFlow.Motion=IncidentMotion.IsChecked==true;
         Closed += (_, _) => { windowClosed = true; malwareCancellation?.Cancel(); storageCancellation?.Cancel(); batchCancellation?.Cancel(); duplicateCancellation?.Cancel(); messageGeneration++; processReviewGeneration++; };
         feedTimer.Tick += PollLocalFeed;
         Closed += (_, _) => StopFeedCore();
@@ -75,6 +77,7 @@ public partial class MainWindow : Window
                 ChangesGrid.ItemsSource = changes;
                 BaselineStatus.Text = $"{changes.Count} comparison records since {baseline.CapturedAt:yyyy-MM-dd HH:mm:ss} UTC. Review the Changes tab.";
             }
+            RenderCommandCenter(result);
             CaptureStatus.Text = $"Last snapshot: {result.CapturedAt:yyyy-MM-dd HH:mm:ss} UTC · not continuous protection";
         } catch (Exception) {
             if (!windowClosed && (!periodic || generation == snapshotGeneration)) CaptureStatus.Text = "Snapshot failed. Previous values, if any, are stale; refresh to retry.";
@@ -608,6 +611,7 @@ public partial class MainWindow : Window
     {
         if (TwinGrid is null || TwinStatus is null) return;
         var latest=twin.Frames.FirstOrDefault();
+        RenderTwinVisual(latest);
         if (latest is null || TwinEarlier.SelectedItem is not TwinFrame earlier || earlier.Sequence>=latest.Sequence)
         {
             TwinGrid.ItemsSource=Array.Empty<TwinComparison>();

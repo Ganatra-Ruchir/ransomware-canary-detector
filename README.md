@@ -95,3 +95,9 @@ External stress check: the frozen model flagged 221 of 569 distinct English repo
 
 ### Online signature refresh and external evaluation
 Opt in to a publisher-supplied raw GitHub HTTPS JSON pack and independently obtained public key. No feed is configured by default. The experimental model can evaluate a separate group-disjoint labeled CSV without retraining. See [malware review](docs/MALWARE-SCAN.md) and [EMBER feature preparation](research/EMBER-EVALUATION.md). No independently measured malware accuracy yet.
+
+## Visual command center
+The overview presents five snapshot KPIs, five real-data charts (process working sets, TCP states, drive usage, declared publishers, and session TCP history), and a schematic animated network globe. The globe is not a map of peer locations or live packet flow. Incomplete history is shown as gaps; no invented health scores. Motion respects Windows animation settings and can be switched off. Runtime UI smoke tests generate overview captures.
+
+### Investigation visuals
+Internet → Peer map plots exact TCP peers from an explicitly imported local `ip,latitude,longitude` CSV (up to 512 rows), never sends addresses to a geolocation service and never invents locations. It is a coordinate grid, not a street map or route. Timeline → Digital twin includes a native rotatable 3D schematic of four observed device layers, with gray incomplete coverage. Timeline → Incident context animates the selected observation review workflow, not actual attacker movement or causation. Animation is optional and respects Windows animation preferences. No external map tiles or telemetry.

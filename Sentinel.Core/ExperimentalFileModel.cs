@@ -5,7 +5,8 @@ public sealed record ModelEvidence(int Train, int Test, int TP, int TN, int FP, 
 public sealed class ExperimentalFileModel
 {
     private readonly double[] weights;
-    private ExperimentalFileModel(double[] weights, ModelEvidence evidence) { this.weights = weights; Evidence = evidence; }
+    private readonly HashSet<string> seenGroups;
+    private ExperimentalFileModel(double[] weights, ModelEvidence evidence, IEnumerable<string> groups) { this.weights = weights; Evidence = evidence; seenGroups=new(groups,StringComparer.OrdinalIgnoreCase); }
     public ModelEvidence Evidence { get; }
     public const int Dimensions = 4, MaxRows = 4096;
     public static double[] Features(ReadOnlySpan<byte> bytes)
@@ -35,7 +36,7 @@ public sealed class ExperimentalFileModel
         var train=new List<FeatureExample>();var test=new List<FeatureExample>();
         foreach(var e in examples)
         {
-            var h=System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(e.Group));
+            var h=System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(e.Group.ToUpperInvariant()));
             (h[0]%5==0?test:train).Add(e);
         }
         bool Balanced(List<FeatureExample> rows)=>rows.Count(e=>e.Malware)>=5 && rows.Count(e=>!e.Malware)>=5;
@@ -58,10 +59,22 @@ public sealed class ExperimentalFileModel
             bool flagged=Predict(w,e.Values)>=0.5;
             if(flagged&&e.Malware)tp++;else if(flagged)fp++;else if(e.Malware)fn++;else tn++;
         }
-        return new(w,new(train.Count,test.Count,tp,tn,fp,fn));
+        return new(w,new(train.Count,test.Count,tp,tn,fp,fn),examples.Select(e=>e.Group));
     }
     // CSV contains only pre-extracted normalized features; no executable samples are loaded or run.
     public static ExperimentalFileModel? TrainCsv(string csv)
+    {
+        var rows=ParseCsv(csv);return rows is null?null:Train(rows);
+    }
+    public ModelEvidence? EvaluateExternalCsv(string csv)
+    {
+        var rows=ParseCsv(csv);
+        if(rows is null||rows.Count<40||rows.Count(e=>e.Malware)<5||rows.Count(e=>!e.Malware)<5||rows.Any(e=>seenGroups.Contains(e.Group)))return null;
+        int tp=0,tn=0,fp=0,fn=0;
+        foreach(var e in rows){if(!Valid(e.Values))return null;bool hit=Score(e.Values)>=0.5;if(hit&&e.Malware)tp++;else if(hit)fp++;else if(e.Malware)fn++;else tn++;}
+        return new(Evidence.Train,rows.Count,tp,tn,fp,fn);
+    }
+    private static List<FeatureExample>? ParseCsv(string csv)
     {
         if(csv.Length>500000) return null;
         var lines=csv.Replace("\r","").Split('\n',StringSplitOptions.RemoveEmptyEntries);
@@ -76,6 +89,7 @@ public sealed class ExperimentalFileModel
                 if(!double.TryParse(fields[i+2],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out x[i]))return null;
             rows.Add(new(fields[0],fields[1]=="1",x));
         }
-        return Train(rows);
+        if(rows.Any(e=>e.Group.Length is 0 or >128||!Valid(e.Values)))return null;
+        return rows;
     }
 }

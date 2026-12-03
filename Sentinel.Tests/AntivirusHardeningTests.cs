@@ -36,7 +36,7 @@ internal static class AntivirusHardeningTests
         check(ExperimentalFileModel.TrainCsv("invalid") is null,"invalid feature CSV refused");
         check(ExperimentalFileModel.Features(source).All(x=>x>=0&&x<=1),"feature normalization");
         if(!OperatingSystem.IsWindows())return;
-        var root=Path.Combine(Path.GetTempPath(),"sentinel-vault-"+Guid.NewGuid().ToString("N"));
+        var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"sentinel-vault-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
@@ -46,6 +46,12 @@ internal static class AntivirusHardeningTests
             check(!EncryptedRecovery.Transfer(input,vault,password,hash,false).StartsWith("Encrypted recovery copy verified"),"vault never overwrites");
             check(EncryptedRecovery.Transfer(vault,restore,password,hash,true).StartsWith("Authenticated bytes restored")&&File.ReadAllBytes(restore).SequenceEqual(source),"real vault restore to new name");
             check(!EncryptedRecovery.Transfer(vault,restore,password,hash,true).StartsWith("Authenticated bytes restored"),"restore never overwrites");
+            var refused=EncryptedRecovery.CopyAndIsolate(input,vault,password,hash);
+            check(!refused.CopyVerified&&!refused.Renamed&&File.Exists(input),"failed copy prevents rename");
+            var vault2=Path.Combine(root,"second.sentinel-vault");
+            var combined=EncryptedRecovery.CopyAndIsolate(input,vault2,password,hash);
+            check(combined.CopyVerified&&combined.Renamed&&File.Exists(vault2)&&!File.Exists(input)&&File.Exists(input+FileIsolation.Suffix),"verified encrypted copy before reversible rename");
+            check(FileIsolation.Change(input+FileIsolation.Suffix,hash,true).Changed&&File.ReadAllBytes(input).SequenceEqual(source),"combined isolation reversible");
         }
         finally{Directory.Delete(root,true);}
     }

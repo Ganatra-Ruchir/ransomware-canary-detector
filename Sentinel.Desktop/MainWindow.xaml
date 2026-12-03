@@ -122,7 +122,8 @@
                 </TabControl></TabItem>
             <TabItem Header="Malware scan">
                 <DockPanel Margin="12">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <ScrollViewer DockPanel.Dock="Top" MaxHeight="270" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                    <StackPanel>
                         <TextBlock Text="Malware review" FontSize="25" FontWeight="SemiBold"/>
                         <TextBlock Text="Local hash and advisory checks. Windows provider scanning is optional. No continuous protection." TextWrapping="Wrap" Margin="0,4,0,8"/>
                         <WrapPanel>
@@ -140,9 +141,13 @@
                                 <WrapPanel><Button x:Name="MalwarePackLoad" Content="Import signed hash pack" Click="LoadMalwarePack"/><Button x:Name="MalwarePackClear" Content="Clear pack" Click="ClearMalwarePack"/></WrapPanel>
                                 <TextBlock x:Name="MalwarePackStatus" Text="No signed pack loaded." TextWrapping="Wrap" Margin="0,4,0,4"/>
                                 <WrapPanel><Button x:Name="MalwareFeedStart" Content="Auto-refresh local signed pack" Click="StartLocalFeed"/><Button x:Name="MalwareFeedStop" Content="Stop refresh" Click="StopLocalFeed" IsEnabled="False"/></WrapPanel>
+                                <TextBox x:Name="MalwareFeedUrl" MaxLength="512" AutomationProperties.Name="Optional GitHub raw signed pack URL" Margin="0,4,0,4"/>
+                                <Button x:Name="MalwareOnlineStart" Content="Enable online signed pack refresh" Click="StartOnlineFeed" HorizontalAlignment="Left"/>
                                 <TextBlock x:Name="MalwareFeedStatus" Text="Off." TextWrapping="Wrap"/>
                                 <WrapPanel><Button x:Name="MalwareModelTrain" Content="Train experimental model from CSV" Click="TrainFileModel"/><Button x:Name="MalwareModelClear" Content="Clear model" Click="ClearFileModel"/></WrapPanel>
                                 <TextBlock x:Name="MalwareModelStatus" Text="No model loaded." TextWrapping="Wrap"/>
+                                <Button x:Name="MalwareModelEvaluate" Content="Evaluate separate labeled dataset" Click="EvaluateExternalFileModel" IsEnabled="False" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="MalwareExternalStatus" Text="No external evaluation performed." TextWrapping="Wrap"/>
                                 <TextBlock Text="Optional SHA-256 deny list (one per line, unauthenticated)" FontWeight="SemiBold"/>
                                 <TextBox x:Name="MalwareHashes" AcceptsReturn="True" MaxLength="16896" Height="48" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Optional SHA-256 deny list"/>
                             </StackPanel>
@@ -158,7 +163,7 @@
                             <StackPanel>
                                 <TextBlock Text="Encrypted recovery copy only; original remains. Restore requires original SHA-256 and creates a non-executable name. No hardened execution blocking." TextWrapping="Wrap"/>
                                 <PasswordBox x:Name="MalwareVaultPassword" MaxLength="128" AutomationProperties.Name="Vault passphrase (12 to 128 characters)" Margin="0,4,0,4"/>
-                                <WrapPanel><Button x:Name="MalwareVaultSave" Content="Encrypt selected detection copy" Click="SaveVaultCopy" IsEnabled="False"/><Button x:Name="MalwareVaultRestore" Content="Restore encrypted copy" Click="RestoreVaultCopy"/><Button Content="Open Windows Security" Click="OpenSystemProtection"/></WrapPanel>
+                                <WrapPanel><Button x:Name="MalwareVaultSave" Content="Encrypt selected detection copy" Click="SaveVaultCopy" IsEnabled="False"/><Button x:Name="MalwareVaultIsolate" Content="Encrypt copy and isolate original" Click="SaveVaultAndIsolate" IsEnabled="False"/><Button x:Name="MalwareVaultRestore" Content="Restore encrypted copy" Click="RestoreVaultCopy"/><Button Content="Open Windows Security" Click="OpenSystemProtection"/></WrapPanel>
                                 <TextBlock x:Name="MalwareVaultStatus" Text="No vault operation." TextWrapping="Wrap"/>
                             </StackPanel>
                         </Expander>
@@ -172,6 +177,7 @@
                         </Expander>
                         <TextBlock x:Name="MalwareStatus" Text="No scan performed." TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="Malware scan progress"/>
                     </StackPanel>
+                    </ScrollViewer>
                     <DataGrid x:Name="MalwareGrid" AutomationProperties.Name="Malware scan evidence" IsReadOnly="True" AutoGenerateColumns="False" SelectionChanged="MalwareIsolationSelection">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="File" Binding="{Binding File}" Width="*"/>

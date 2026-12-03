@@ -75,3 +75,5 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project Sentinel.Tests -c Release
+      - name: Test feature-only EMBER adapter
+        run: python3 research/test_ember_to_sentinel.py

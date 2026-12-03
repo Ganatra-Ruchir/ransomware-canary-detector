@@ -19,6 +19,7 @@ public partial class MainWindow
         var key=new Microsoft.Win32.OpenFileDialog{Title="Choose independently trusted DER public key",Filter="DER|*.der"};
         if(key.ShowDialog(this)!=true)return;
         if(MessageBox.Show(this,"Re-read this same local signed pack once per minute while open? Trust the selected key only if independently verified. No internet requests. Stop resets the feed session.", "Confirm local update source",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        StopFeedCore();
         var previous=malwarePack;
         SetMalwareBusy(true);
         try
@@ -36,19 +37,19 @@ public partial class MainWindow
             localFeed=result;feedPath=pack.FileName;malwarePack=result.Active;feedGeneration++;
             MalwareFeedStatus.Text=$"Automatic local refresh enabled · v{result.Active.Version} · every minute while open.";
             MalwarePackStatus.Text=$"Signature verified · v{result.Active.Version} · {result.Active.Count} hashes.";
-            feedTimer.Start();
+            feedTimer.Interval=TimeSpan.FromMinutes(1);feedTimer.Start();
         }
         catch(Exception){if(!windowClosed)MalwareFeedStatus.Text="Cannot start local feed.";}
         finally{if(!windowClosed)SetMalwareBusy(false);}
     }
     private async void PollLocalFeed(object? sender,EventArgs e)
     {
-        var current=localFeed;var path=feedPath;int generation=feedGeneration;
-        if(current is null||path is null||feedReading||malwareBusy)return;
+        var current=localFeed;var path=feedPath;var uri=onlineFeedUri;var token=onlineConsent?.Token??CancellationToken.None;int generation=feedGeneration;
+        if(current is null||(path is null&&uri is null)||feedReading||malwareBusy)return;
         feedReading=true;
         try
         {
-            var bytes=await Task.Run(()=>MalwareScope.ReadSmallFile(path,MalwareHashPack.MaxBytes));
+            var bytes=uri is not null?await OnlineHashFeed.FetchAsync(uri,token):await Task.Run(()=>MalwareScope.ReadSmallFile(path!,MalwareHashPack.MaxBytes));
             if(windowClosed||generation!=feedGeneration||malwareBusy)return;
             if(bytes is not null&&current.Refresh(bytes,DateTimeOffset.UtcNow))
             {
@@ -64,7 +65,8 @@ public partial class MainWindow
     private void StopLocalFeed(object sender,RoutedEventArgs e)=>StopFeedCore();
     private void StopFeedCore()
     {
-        feedTimer.Stop();feedGeneration++;localFeed=null;feedPath=null;
+        feedTimer.Stop();feedGeneration++;localFeed=null;feedPath=null;onlineFeedUri=null;
+        onlineConsent?.Cancel();onlineConsent?.Dispose();onlineConsent=null;
         if(!windowClosed)MalwareFeedStatus.Text="Off. Last verified pack retained.";
     }
     private async void TrainFileModel(object sender,RoutedEventArgs e)
@@ -81,29 +83,45 @@ public partial class MainWindow
             });
             if(windowClosed)return;
             if(trained is null){MalwareModelStatus.Text="Training refused: invalid features or insufficient grouped holdout.";return;}
-            fileModel=trained;var m=trained.Evidence;
+            fileModel=trained;MalwareExternalStatus.Text="No external evaluation performed.";var m=trained.Evidence;
             MalwareModelStatus.Text=$"Experimental session model · train {m.Train} · holdout {m.Test} · TP {m.TP}, TN {m.TN}, FP {m.FP}, FN {m.FN}. User labels unverified; not independent validation.";
         }
         catch(Exception){if(!windowClosed)MalwareModelStatus.Text="Training failed.";}
         finally{if(!windowClosed)SetMalwareBusy(false);}
     }
     private void ClearFileModel(object sender,RoutedEventArgs e)
-    { if(!malwareBusy){fileModel=null;MalwareModelStatus.Text="No model loaded."; } }
+    { if(!malwareBusy){fileModel=null;MalwareModelStatus.Text="No model loaded.";MalwareExternalStatus.Text="No external evaluation performed.";MalwareModelEvaluate.IsEnabled=false; } }
     private void OpenSystemProtection(object sender,RoutedEventArgs e)
     {
         if(MessageBox.Show(this,"Open the installed Windows Security settings? Sentinel does not enable, disable or replace your antivirus.","Windows protection",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsdefender"){UseShellExecute=true});}
         catch(Exception){MalwareVaultStatus.Text="Windows Security settings unavailable.";}
     }
-    private async void SaveVaultCopy(object sender,RoutedEventArgs e)
+    private async void SaveVaultCopy(object sender,RoutedEventArgs e) => await SaveVaultSelection(false);
+    private async void SaveVaultAndIsolate(object sender,RoutedEventArgs e) => await SaveVaultSelection(true);
+    private async Task SaveVaultSelection(bool isolate)
     {
         if(malwareBusy||MalwareGrid.SelectedItem is not MalwareScanRow row||
             row.Status is not ("Provider detection" or "Signed hash match" or "Supplied deny-list match")||
             !malwarePaths.TryGetValue(row,out var source))return;
         var dialog=new Microsoft.Win32.SaveFileDialog{Title="Save encrypted recovery copy",Filter="Sentinel vault|*.sentinel-vault",DefaultExt=".sentinel-vault",FileName=System.IO.Path.GetFileName(source)+".sentinel-vault"};
         if(dialog.ShowDialog(this)!=true)return;
-        if(MessageBox.Show(this,"Save an encrypted copy only? The original file remains unchanged and may still be dangerous. Keep the original SHA-256 and passphrase separately.","Confirm vault copy",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        await TransferVault(source,dialog.FileName,row.Fingerprint,false);
+        var warning=isolate?"Create a verified encrypted copy, then rename the original in place only if its fingerprint still matches? No deletion. The renamed file remains accessible; this is not hardened quarantine.":"Save an encrypted copy only? The original file remains unchanged and may still be dangerous.";
+        if(MessageBox.Show(this,warning+" Keep the original SHA-256 and passphrase separately.","Confirm vault operation",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(!isolate){await TransferVault(source,dialog.FileName,row.Fingerprint,false);return;}
+        var password=MalwareVaultPassword.Password;
+        MalwareVaultPassword.Clear();
+        SetMalwareBusy(true);
+        try
+        {
+            var result=await Task.Run(()=>EncryptedRecovery.CopyAndIsolate(source,dialog.FileName,password,row.Fingerprint));
+            if(windowClosed)return;
+            MalwareVaultStatus.Text=result.Status;
+            if(result.CopyVerified)MalwareRestoreHash.Text=row.Fingerprint;
+            if(result.Renamed){malwarePaths.Remove(row);MalwareGrid.SelectedItem=null;}
+        }
+        catch(Exception){if(!windowClosed)MalwareVaultStatus.Text="Operation interrupted; inspect the source and encrypted copy before retrying.";}
+        finally{if(!windowClosed)SetMalwareBusy(false);}
     }
     private async void RestoreVaultCopy(object sender,RoutedEventArgs e)
     {

@@ -2,6 +2,9 @@ using System.Security.Cryptography;
 using System.Buffers.Binary;
 namespace Sentinel.Core;
 
+public sealed record RecoveryTransfer(bool Verified,string Status);
+public sealed record ProtectedIsolation(bool CopyVerified,bool Renamed,string Status,string? IsolatedPath);
+
 public static class EncryptedRecovery
 {
     public const string Extension = ".sentinel-vault";
@@ -55,53 +58,64 @@ public static class EncryptedRecovery
         CryptographicOperations.ZeroMemory(data); return null;
     }
 
-    public static string Transfer(string source, string destination, string passphrase, string expectedHash, bool restore)
+    public static string Transfer(string source, string destination, string passphrase, string expectedHash, bool restore) =>
+        TransferDetailed(source,destination,passphrase,expectedHash,restore).Status;
+
+    public static RecoveryTransfer TransferDetailed(string source, string destination, string passphrase, string expectedHash, bool restore)
     {
         if (!OperatingSystem.IsWindows() || !ValidPassword(passphrase) || !FileIntegrity.ValidHash(expectedHash))
-            return "Valid SHA-256 and passphrase (12–128 characters) required.";
+            return new(false,"Valid SHA-256 and passphrase (12–128 characters) required.");
         byte[]? input = null, output = null, verified = null;
         bool created = false;
         try
         {
             if (!MalwareScope.LocalPath(destination) || !MalwareScope.Unlinked(new FileInfo(destination).Directory))
-                return "Choose a new file in an existing unlinked local folder.";
-            if (!restore && !destination.EndsWith(Extension, StringComparison.OrdinalIgnoreCase)) return "Use the vault extension.";
+                return new(false,"Choose a new file in an existing unlinked local folder.");
+            if (!restore && !destination.EndsWith(Extension, StringComparison.OrdinalIgnoreCase)) return new(false,"Use the vault extension.");
             // Restores are non-executable names only; the user must separately decide whether to rename.
             if (restore && !destination.EndsWith(".sentinel-restored", StringComparison.OrdinalIgnoreCase))
-                return "Restore only to a new .sentinel-restored file.";
+                return new(false,"Restore only to a new .sentinel-restored file.");
             input = Read(source, restore ? MaxContainer : MalwareScan.MaxBytes);
-            if (input is null) return "Source unavailable or exceeds limit.";
+            if (input is null) return new(false,"Source unavailable or exceeds limit.");
             if (restore)
             {
                 output = Open(input, passphrase);
-                if (output is null) return "Vault authentication failed. Nothing written.";
+                if (output is null) return new(false,"Vault authentication failed. Nothing written.");
             }
             else
             {
-                if (!HashMatches(input, expectedHash)) return "Source changed; nothing written.";
+                if (!HashMatches(input, expectedHash)) return new(false,"Source changed; nothing written.");
                 output = Seal(input, passphrase);
                 verified = Open(output, passphrase);
-                if (verified is null || !HashMatches(verified, expectedHash)) return "Encryption self-check failed.";
+                if (verified is null || !HashMatches(verified, expectedHash)) return new(false,"Encryption self-check failed.");
             }
-            if (restore && !HashMatches(output, expectedHash)) return "Original fingerprint mismatch. Nothing written.";
+            if (restore && !HashMatches(output, expectedHash)) return new(false,"Original fingerprint mismatch. Nothing written.");
             using var stream = new FileStream(destination, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
             created = true;
             stream.Write(output); stream.Flush(true); stream.Position = 0;
             var diskHash = SHA256.HashData(stream);
             if (!CryptographicOperations.FixedTimeEquals(diskHash, SHA256.HashData(output)))
-                return "New output verification failed. Inspect it manually; source retained.";
-            return restore ? "Authenticated bytes restored to new non-executable name; original vault retained." :
-                "Encrypted recovery copy verified; original source retained. Not execution blocking.";
+                return new(false,"New output verification failed. Inspect it manually; source retained.");
+            return new(true,restore ? "Authenticated bytes restored to new non-executable name; original vault retained." :
+                "Encrypted recovery copy verified; original source retained. Not execution blocking.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or
             NotSupportedException or System.Security.SecurityException or CryptographicException)
-        { return created ? "New output may be incomplete; source retained." : "Operation refused or failed; no overwrite attempted."; }
+        { return new(false,created ? "New output may be incomplete; source retained." : "Operation refused or failed; no overwrite attempted."); }
         finally
         {
             if (input is not null) CryptographicOperations.ZeroMemory(input);
             if (output is not null) CryptographicOperations.ZeroMemory(output);
             if (verified is not null) CryptographicOperations.ZeroMemory(verified);
         }
+    }
+    // The caller must explicitly approve both operations. No deletion or overwrite.
+    public static ProtectedIsolation CopyAndIsolate(string source,string destination,string passphrase,string expectedHash)
+    {
+        var copy=TransferDetailed(source,destination,passphrase,expectedHash,false);
+        if(!copy.Verified)return new(false,false,copy.Status+" No isolation attempted.",null);
+        var rename=FileIsolation.Change(source,expectedHash,false);
+        return new(true,rename.Changed,"Encrypted copy verified and retained. "+rename.Status,rename.NewPath);
     }
     private static bool HashMatches(byte[] data, string hash) =>
         CryptographicOperations.FixedTimeEquals(SHA256.HashData(data), Convert.FromHexString(hash));

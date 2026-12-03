@@ -163,7 +163,7 @@
                             <StackPanel>
                                 <TextBlock Text="Encrypted recovery copy only; original remains. Restore requires original SHA-256 and creates a non-executable name. No hardened execution blocking." TextWrapping="Wrap"/>
                                 <PasswordBox x:Name="MalwareVaultPassword" MaxLength="128" AutomationProperties.Name="Vault passphrase (12 to 128 characters)" Margin="0,4,0,4"/>
-                                <WrapPanel><Button x:Name="MalwareVaultSave" Content="Encrypt selected detection copy" Click="SaveVaultCopy" IsEnabled="False"/><Button x:Name="MalwareVaultRestore" Content="Restore encrypted copy" Click="RestoreVaultCopy"/><Button Content="Open Windows Security" Click="OpenSystemProtection"/></WrapPanel>
+                                <WrapPanel><Button x:Name="MalwareVaultSave" Content="Encrypt selected detection copy" Click="SaveVaultCopy" IsEnabled="False"/><Button x:Name="MalwareVaultIsolate" Content="Encrypt copy and isolate original" Click="SaveVaultAndIsolate" IsEnabled="False"/><Button x:Name="MalwareVaultRestore" Content="Restore encrypted copy" Click="RestoreVaultCopy"/><Button Content="Open Windows Security" Click="OpenSystemProtection"/></WrapPanel>
                                 <TextBlock x:Name="MalwareVaultStatus" Text="No vault operation." TextWrapping="Wrap"/>
                             </StackPanel>
                         </Expander>

@@ -97,15 +97,31 @@ public partial class MainWindow
         try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsdefender"){UseShellExecute=true});}
         catch(Exception){MalwareVaultStatus.Text="Windows Security settings unavailable.";}
     }
-    private async void SaveVaultCopy(object sender,RoutedEventArgs e)
+    private async void SaveVaultCopy(object sender,RoutedEventArgs e) => await SaveVaultSelection(false);
+    private async void SaveVaultAndIsolate(object sender,RoutedEventArgs e) => await SaveVaultSelection(true);
+    private async Task SaveVaultSelection(bool isolate)
     {
         if(malwareBusy||MalwareGrid.SelectedItem is not MalwareScanRow row||
             row.Status is not ("Provider detection" or "Signed hash match" or "Supplied deny-list match")||
             !malwarePaths.TryGetValue(row,out var source))return;
         var dialog=new Microsoft.Win32.SaveFileDialog{Title="Save encrypted recovery copy",Filter="Sentinel vault|*.sentinel-vault",DefaultExt=".sentinel-vault",FileName=System.IO.Path.GetFileName(source)+".sentinel-vault"};
         if(dialog.ShowDialog(this)!=true)return;
-        if(MessageBox.Show(this,"Save an encrypted copy only? The original file remains unchanged and may still be dangerous. Keep the original SHA-256 and passphrase separately.","Confirm vault copy",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        await TransferVault(source,dialog.FileName,row.Fingerprint,false);
+        var warning=isolate?"Create a verified encrypted copy, then rename the original in place only if its fingerprint still matches? No deletion. The renamed file remains accessible; this is not hardened quarantine.":"Save an encrypted copy only? The original file remains unchanged and may still be dangerous.";
+        if(MessageBox.Show(this,warning+" Keep the original SHA-256 and passphrase separately.","Confirm vault operation",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(!isolate){await TransferVault(source,dialog.FileName,row.Fingerprint,false);return;}
+        var password=MalwareVaultPassword.Password;
+        MalwareVaultPassword.Clear();
+        SetMalwareBusy(true);
+        try
+        {
+            var result=await Task.Run(()=>EncryptedRecovery.CopyAndIsolate(source,dialog.FileName,password,row.Fingerprint));
+            if(windowClosed)return;
+            MalwareVaultStatus.Text=result.Status;
+            if(result.CopyVerified)MalwareRestoreHash.Text=row.Fingerprint;
+            if(result.Renamed){malwarePaths.Remove(row);MalwareGrid.SelectedItem=null;}
+        }
+        catch(Exception){if(!windowClosed)MalwareVaultStatus.Text="Operation interrupted; inspect the source and encrypted copy before retrying.";}
+        finally{if(!windowClosed)SetMalwareBusy(false);}
     }
     private async void RestoreVaultCopy(object sender,RoutedEventArgs e)
     {

@@ -23,9 +23,9 @@ internal static class OnlineBenchmarkTests
         check(Fetch(HttpStatusCode.OK,new byte[MalwareHashPack.MaxBytes+1]) is null,"oversized network feed refused");
         check(Fetch(HttpStatusCode.OK,Array.Empty<byte>()) is null,"empty feed refused");
         string Csv(string prefix)=>"group,label,entropy,zero,printable,size\n"+string.Join("\n",Enumerable.Range(0,200).Select(i=>prefix+i+","+(i%2==0?"1,0.9,0.05,0.01,0.5":"0,0.1,0.1,0.8,0.1")));
-        var model=ExperimentalFileModel.TrainCsv(Csv("train-"));
-        check(model is not null,"synthetic model trained");
-        check(model!.EvaluateExternalCsv(Csv("TRAIN-")) is null,"case-insensitive overlapping groups refused");
+        var model=ExperimentalFileModel.TrainCsv(Csv("train-"))??throw new Exception("fixture model failed");
+        check(true,"synthetic model trained");
+        check(model.EvaluateExternalCsv(Csv("TRAIN-")) is null,"case-insensitive overlapping groups refused");
         var before=model.Score(new[]{0.9,0.05,0.01,0.5});
         var e=model.EvaluateExternalCsv(Csv("external-"));
         check(e is {Test:200}&&e.TP+e.TN+e.FP+e.FN==200,"external fixture confusion counts");

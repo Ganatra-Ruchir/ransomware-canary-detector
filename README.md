@@ -4,7 +4,7 @@
 
 [![Checks](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml/badge.svg?branch=main-1)](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml)
 
-Understand what runs on your PC, what is installed, which TCP connections are visible and what changed since a session baseline. The development preview uses read-only observation by default, with opt-in single-file polling and explicitly confirmed new-file copies. It is not an antivirus or continuous protection product.
+Understand what runs on your PC, what is installed, which TCP connections are visible and what changed since a session baseline. The development preview uses read-only observation by default, with opt-in single-file polling and explicitly confirmed new-file copies. It includes an on-demand Windows antimalware provider review, but is not an independent antivirus or continuous protection product.
 
 ## Try it on Windows
 
@@ -26,6 +26,7 @@ Windows CI builds a self-contained x64 preview and a single per-user `SentinelPC
 | Processes | Names, PIDs, working sets and start times where accessible |
 | Internet | TCP endpoints/state and UDP bound endpoints, with Windows-reported owner PIDs (IPv4/IPv6); no UDP peer or traffic observation |
 | Storage | Fixed-drive space, bounded selected-folder metadata review and same-size candidates and explicitly selected SHA-256 comparison; no automatic cleanup |
+| Malware scan | Explicitly selected files (16 per batch, 8 MiB each), Windows AMSI provider and optional exact SHA-256 deny list; no auto-remediation. [Scope and limits](docs/MALWARE-SCAN.md) |
 | File review | Explicitly selected local file SHA-256 (64 MiB cap), compare with supplied trusted fingerprint; no malware verdict |
 | Passports | Process instances correlated by PID and start time across bracketed TCP and UDP observations; consecutive session sample count and observed peaks; explicitly selected disk executable evidence |
 | Timeline | Last 500 session snapshot, comparison and monitor transition records, clearable; detailed events remain in memory |

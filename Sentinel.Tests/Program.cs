@@ -526,6 +526,7 @@ Check(changedIncident.Guidance.Contains("does not establish cause") && changedIn
 Check(IncidentContext.Build(Array.Empty<TimelineEntry>(),0).Count==0,"empty incident history");
 Check(IncidentContext.Build(Enumerable.Repeat(incidentRows[2],500).ToArray(),0).Count==50,"incident output bounded");
 SignedUpdateTests.Run(Check);
+MalwareScanTests.Run(Check);
 var modelFixture=LocalSpamModel.Review("Example: verify 1234 now");
 Check(modelFixture.FeatureCount==4 && modelFixture.DecisionMargin is double margin && Math.Abs(margin-(-1.09335100))<0.00001,"trained model runtime matches trainer fixture");
 Check(LocalSpamModel.Review("").DecisionMargin is null && LocalSpamModel.Review(new string('a',MessageReview.MaxChars+1)).DecisionMargin is null,"model input bounds");

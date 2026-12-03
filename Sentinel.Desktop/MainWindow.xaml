@@ -120,6 +120,30 @@
                     </DockPanel>
                 </TabItem>
                 </TabControl></TabItem>
+            <TabItem Header="Malware scan">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Malware review" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="On-demand Windows provider scan. Choose up to 16 files, 8 MiB each. No automatic quarantine, deletion or background protection. The provider may use cloud analysis under its own settings." TextWrapping="Wrap" Margin="0,6,0,10"/>
+                        <TextBlock Text="Optional SHA-256 deny-list (one fingerprint per line, source not authenticated)" FontWeight="SemiBold"/>
+                        <TextBox x:Name="MalwareHashes" AcceptsReturn="True" MaxLength="16896" Height="68" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Optional SHA-256 deny list" Margin="0,4,0,8"/>
+                        <WrapPanel>
+                            <Button x:Name="MalwareStart" Content="Choose files and scan" Click="StartMalwareScan" Style="{StaticResource Primary}"/>
+                            <Button x:Name="MalwareCancel" Content="Cancel between files" Click="CancelMalwareScan" IsEnabled="False"/>
+                            <Button x:Name="MalwareClear" Content="Clear results" Click="ClearMalwareScan"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="MalwareStatus" Text="No scan performed." TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Malware scan progress"/>
+                    </StackPanel>
+                    <DataGrid x:Name="MalwareGrid" AutomationProperties.Name="Malware scan evidence" IsReadOnly="True" AutoGenerateColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="File" Binding="{Binding File}" Width="*"/>
+                            <DataGridTextColumn Header="Result" Binding="{Binding Status}" Width="*"/>
+                            <DataGridTextColumn Header="Provider evidence" Binding="{Binding Provider}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                            <DataGridTextColumn Header="SHA-256" Binding="{Binding Fingerprint}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
             <TabItem Header="File review">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">

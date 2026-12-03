@@ -91,6 +91,10 @@ internal static class Program
         Check(Named<TextBlock>(window,"PeriodicStatus").Text.StartsWith("On"),"periodic observation explicitly enabled");
         periodic.IsChecked=false; periodic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(Named<TextBlock>(window,"PeriodicStatus").Text.StartsWith("Off"),"periodic observation explicitly stopped");
+        Check(Named<StackPanel>(window,"VisualMemory").Children.Count>0 && Named<StackPanel>(window,"VisualNetwork").Children.Count>0,"snapshot produces chart panels");
+        var motion=Named<CheckBox>(window,"VisualMotion");
+        motion.IsChecked=false;motion.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(!Named<NetworkOrbitView>(window,"NetworkOrbit").Motion,"globe animation can be disabled");
         Capture(window,Path.Combine(output,"overview.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Internet"));
         await Settle(window);

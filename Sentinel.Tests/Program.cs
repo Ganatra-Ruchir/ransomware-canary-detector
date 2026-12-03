@@ -530,6 +530,7 @@ MalwareScanTests.Run(Check);
 AntivirusExpansionTests.Run(Check);
 AntivirusHardeningTests.Run(Check);
 OnlineBenchmarkTests.Run(Check);
+DashboardProjectionTests.Run(Check);
 var modelFixture=LocalSpamModel.Review("Example: verify 1234 now");
 Check(modelFixture.FeatureCount==4 && modelFixture.DecisionMargin is double margin && Math.Abs(margin-(-1.09335100))<0.00001,"trained model runtime matches trainer fixture");
 Check(LocalSpamModel.Review("").DecisionMargin is null && LocalSpamModel.Review(new string('a',MessageReview.MaxChars+1)).DecisionMargin is null,"model input bounds");

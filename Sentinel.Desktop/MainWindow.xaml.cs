@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        NetworkOrbit.Motion=VisualMotion.IsChecked==true;
         Closed += (_, _) => { windowClosed = true; malwareCancellation?.Cancel(); storageCancellation?.Cancel(); batchCancellation?.Cancel(); duplicateCancellation?.Cancel(); messageGeneration++; processReviewGeneration++; };
         feedTimer.Tick += PollLocalFeed;
         Closed += (_, _) => StopFeedCore();
@@ -75,6 +76,7 @@ public partial class MainWindow : Window
                 ChangesGrid.ItemsSource = changes;
                 BaselineStatus.Text = $"{changes.Count} comparison records since {baseline.CapturedAt:yyyy-MM-dd HH:mm:ss} UTC. Review the Changes tab.";
             }
+            RenderCommandCenter(result);
             CaptureStatus.Text = $"Last snapshot: {result.CapturedAt:yyyy-MM-dd HH:mm:ss} UTC · not continuous protection";
         } catch (Exception) {
             if (!windowClosed && (!periodic || generation == snapshotGeneration)) CaptureStatus.Text = "Snapshot failed. Previous values, if any, are stale; refresh to retry.";

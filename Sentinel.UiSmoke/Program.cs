@@ -114,6 +114,7 @@ internal static class Program
         Check(Named<Button>(window,"MalwareFolder").IsEnabled,"folder scan available");
         Check(Named<Button>(window,"MalwareWatchStart").IsEnabled && !Named<Button>(window,"MalwareWatchStop").IsEnabled,"folder watch opt-in only");
         Check(!Named<Button>(window,"MalwareFeedStop").IsEnabled && !Named<Button>(window,"MalwareVaultSave").IsEnabled,"feed disabled by default and vault requires detection");
+        Check(!Named<Button>(window,"MalwareModelEvaluate").IsEnabled,"external evaluation requires trained model");
         Capture(window,Path.Combine(output,"malware-scan.png"));
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Messages"));
         await Settle(window);

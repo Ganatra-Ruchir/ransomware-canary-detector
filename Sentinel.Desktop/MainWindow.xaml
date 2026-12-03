@@ -1,50 +1,120 @@
 <Window x:Class="Sentinel.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Sentinel.Desktop"
-    Title="Sentinel PC" Width="1120" Height="780" MinWidth="800" MinHeight="600" Background="#F4F6FA" FontFamily="Segoe UI" FontSize="14"
+    Title="Sentinel PC" Width="1440" Height="900" MinWidth="800" MinHeight="600" Background="#F8F3ED" FontFamily="Segoe UI" FontSize="14"
     Loaded="OnLoaded">
     <Window.Resources>
-        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#22313A"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
-        <Style TargetType="Button"><Setter Property="Padding" Value="16,10"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="MinHeight" Value="38"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#22313A"/><Setter Property="BorderBrush" Value="#CBD5D9"/><Setter Property="Cursor" Value="Hand"/></Style>
-        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#305E99"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#305E99"/></Style>
-        <Style TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E1E7E8"/><Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="MinRowHeight" Value="35"/><Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="AlternatingRowBackground" Value="#F6F8F8"/></Style>
+        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#302529"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style TargetType="Button"><Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,0,6,3"/><Setter Property="MinHeight" Value="34"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#302529"/><Setter Property="BorderBrush" Value="#D9C7BE"/><Setter Property="Cursor" Value="Hand"/></Style>
+        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#702535"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#702535"/></Style>
+        <Style TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E8DDD7"/><Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="MinRowHeight" Value="35"/><Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="AlternatingRowBackground" Value="#FBF7F3"/></Style>
         <Style x:Key="WrappedCell" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Padding" Value="5,4"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
-        <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,12,12"/><Setter Property="BorderBrush" Value="#DCE3E5"/><Setter Property="BorderThickness" Value="1"/></Style>
+        <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="12"/><Setter Property="Margin" Value="4,4,4,4"/><Setter Property="BorderBrush" Value="#E3D6CF"/><Setter Property="BorderThickness" Value="1"/></Style>
+        <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Margin" Value="0,0,3,0"/><Setter Property="Padding" Value="10,6"/></Style>
+        <Style x:Key="HeroCard" TargetType="Border" BasedOn="{StaticResource Card}"><Setter Property="Background" Value="#55212D"/><Setter Property="BorderBrush" Value="#7D4850"/><Setter Property="MinHeight" Value="220"/></Style>
+        <Style x:Key="HeroText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="#FFF4E7"/></Style>
+        <Style x:Key="KpiLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="#68585B"/><Setter Property="FontSize" Value="12"/></Style>
+        <Style x:Key="KpiValue" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontSize" Value="28"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#702535"/></Style>
+        <Style x:Key="KpiNote" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="#68585B"/></Style>
+        <Style x:Key="HomeChart" TargetType="Border" BasedOn="{StaticResource Card}"><Setter Property="MinHeight" Value="185"/></Style>
+        <Style x:Key="RootPageHost" TargetType="TabControl"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" KeyboardNavigation.TabNavigation="Local"/></Border></ControlTemplate></Setter.Value></Setter></Style>
     </Window.Resources>
-    <Grid Background="#F4F6FA">
+    <Grid Background="#F8F3ED">
     <Grid Margin="16,12">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,18">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                <Button x:Name="BaselineButton" Content="Save session baseline" Click="SaveBaseline" IsEnabled="False" AutomationProperties.Name="Save current snapshot as session baseline"/>
+        <DockPanel Grid.Row="0" Margin="4,0,4,5" LastChildFill="True">
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button x:Name="BaselineButton" Content="Save baseline" Click="SaveBaseline" IsEnabled="False" AutomationProperties.Name="Save current snapshot as session baseline"/>
                 <Button x:Name="RefreshButton" Content="Refresh snapshot" Click="Refresh" Style="{StaticResource Primary}"/>
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Path Data="M 20,2 L 37,8 L 35,25 Q 31,36 20,42 Q 9,36 5,25 L 3,8 Z M 12,21 L 18,27 L 29,15" Stroke="#702535" StrokeThickness="2.5" StrokeLineJoin="Round" Width="35" Height="42" Stretch="Uniform" Margin="0,0,9,0"/>
+                <StackPanel><TextBlock FontSize="24" FontWeight="SemiBold"><Run Text="Sentinel "/><Run Text="PC" Foreground="#702535"/></TextBlock><TextBlock Text="PC security &amp; intelligence manager" FontSize="11" Foreground="#68585B"/></StackPanel>
             </StackPanel>
-            <StackPanel><TextBlock Text="Sentinel PC" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Device intelligence · User-controlled preview" Foreground="#53666F" Margin="0,3,0,0"/></StackPanel>
         </DockPanel>
-        <Border Grid.Row="1" Background="#E8EFF8" CornerRadius="8" Padding="14,10" Margin="0,0,0,15">
-            <TextBlock x:Name="CaptureStatus" Text="No snapshot yet. Reading supported system information…" AutomationProperties.Name="Snapshot status"/>
+        <Border Grid.Row="1" Background="#FFFCF8" CornerRadius="12" BorderBrush="#E3D6CF" BorderThickness="1" Padding="6" Margin="4,0,4,6">
+            <WrapPanel x:Name="HomeNavigation" KeyboardNavigation.TabNavigation="Continue">
+                <Button x:Name="NavHome" Style="{StaticResource NavButton}" Content="Home" Tag="Overview" Click="NavigateHomePage"/>
+                <Button x:Name="NavScan" Style="{StaticResource NavButton}" Content="Scan" Tag="Malware scan" Click="NavigateHomePage"/>
+                <Button x:Name="NavTwin" Style="{StaticResource NavButton}" Content="System twin" Tag="Timeline:2" Click="NavigateHomePage"/>
+                <Button x:Name="NavNetwork" Style="{StaticResource NavButton}" Content="Network" Tag="Internet" Click="NavigateHomePage"/>
+                <Button x:Name="NavProtection" Style="{StaticResource NavButton}" Content="Protection" Tag="Folders" Click="NavigateHomePage"/>
+                <Button x:Name="NavEvidence" Style="{StaticResource NavButton}" Content="Evidence" Tag="Timeline:0" Click="NavigateHomePage"/>
+                <ComboBox x:Name="MoreTools" SelectedIndex="0" MinWidth="115" Margin="4,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="More Sentinel tools" SelectionChanged="NavigateMoreTools">
+                    <ComboBoxItem Content="More tools" IsEnabled="False"/>
+                    <ComboBoxItem Content="Applications" Tag="Applications"/><ComboBoxItem Content="Processes" Tag="Processes"/>
+                    <ComboBoxItem Content="Storage" Tag="Storage"/><ComboBoxItem Content="File review" Tag="File review"/>
+                    <ComboBoxItem Content="Recovery" Tag="Recovery"/><ComboBoxItem Content="Messages" Tag="Messages"/>
+                    <ComboBoxItem Content="Canary" Tag="Canary"/><ComboBoxItem Content="Passports" Tag="Passports"/>
+                    <ComboBoxItem Content="Device history" Tag="Timeline:1"/><ComboBoxItem Content="Incident context" Tag="Timeline:3"/>
+                    <ComboBoxItem Content="Updates" Tag="Updates"/><ComboBoxItem Content="Changes" Tag="Changes"/>
+                </ComboBox>
+            </WrapPanel>
         </Border>
-        <TabControl Grid.Row="2" Background="White" BorderBrush="#DCE3E5" Padding="14" x:Name="Pages">
+        <TabControl Grid.Row="2" Background="Transparent" Padding="0" Style="{StaticResource RootPageHost}" x:Name="Pages">
             <TabItem Header="Overview">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="10">
-                        <TextBlock Text="Security command center" FontSize="25" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="VisualSnapshot" Text="Waiting for local snapshot" Margin="0,4,0,10" Foreground="#53666F"/>
-                        <WrapPanel Margin="0,0,0,10"><Button Content="Scan for threats" Click="OpenScanFromOverview" Style="{StaticResource Primary}"/><Button Content="Explore network" Click="OpenNetworkFromOverview"/></WrapPanel>
-                        <StackPanel Margin="0,0,0,12"><CheckBox x:Name="PeriodicOptIn" Content="Refresh snapshots periodically while open" IsChecked="False" Click="TogglePeriodicSnapshots"/><TextBlock x:Name="PeriodicStatus" Text="Off · manual refresh only. No background service." Foreground="#53666F" Margin="0,4,0,0"/></StackPanel>
-                        <UniformGrid Columns="5">
-                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Installed apps" Foreground="#53666F"/><TextBlock x:Name="AppsCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="AppsStatus" Text="Not collected"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Running processes" Foreground="#53666F"/><TextBlock x:Name="ProcessCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="ProcessStatus" Text="Not collected"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="TCP connections" Foreground="#53666F"/><TextBlock x:Name="ConnectionCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionStatus" Text="Not collected"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Fixed drives" Foreground="#53666F"/><TextBlock x:Name="DriveCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="DriveStatus" Text="Not collected"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,0,8"><StackPanel><TextBlock Text="UDP binds" Foreground="#53666F"/><TextBlock x:Name="VisualUdp" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="VisualUdpStatus" Text="Not collected"/></StackPanel></Border>
+                <ScrollViewer x:Name="OverviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" SizeChanged="ResizeOverview">
+                    <StackPanel Margin="0,0,0,4">
+                        <DockPanel Margin="4,4,4,7" LastChildFill="True">
+                            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <Button x:Name="HomeFileScan" Content="Scan files" Click="HomeChooseFiles" Style="{StaticResource Primary}"/>
+                                <Button x:Name="HomeFolderScan" Content="Scan folder" Click="HomeChooseFolder"/>
+                            </WrapPanel>
+                            <StackPanel><TextBlock FontSize="26" FontWeight="SemiBold"><Run Text="Security "/><Run Text="Command Center" Foreground="#702535"/></TextBlock>
+                                <TextBlock x:Name="VisualSnapshot" Text="Waiting for local snapshot" FontSize="12" Foreground="#68585B"/></StackPanel>
+                        </DockPanel>
+                        <UniformGrid x:Name="HomeKpis" Columns="5">
+                            <Border Style="{StaticResource Card}" MinHeight="84" Padding="10"><StackPanel><TextBlock Text="Detection / hash matches" Style="{StaticResource KpiLabel}"/><TextBlock x:Name="HomeMatches" Text="—" Style="{StaticResource KpiValue}"/><TextBlock x:Name="HomeMatchesStatus" Text="No retained scan" Style="{StaticResource KpiNote}" MaxHeight="34"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" MinHeight="84" Padding="10"><StackPanel><TextBlock Text="Files reviewed" Style="{StaticResource KpiLabel}"/><TextBlock x:Name="HomeReviewed" Text="—" Style="{StaticResource KpiValue}"/><TextBlock x:Name="HomeReviewedStatus" Text="No retained scan" Style="{StaticResource KpiNote}" MaxHeight="34"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" MinHeight="84" Padding="10"><StackPanel><TextBlock Text="Active processes" Style="{StaticResource KpiLabel}"/><TextBlock x:Name="ProcessCount" Text="—" Style="{StaticResource KpiValue}"/><TextBlock x:Name="ProcessStatus" Text="Not collected" Style="{StaticResource KpiNote}" MaxHeight="34"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" MinHeight="84" Padding="10"><StackPanel><TextBlock Text="TCP connections" Style="{StaticResource KpiLabel}"/><TextBlock x:Name="ConnectionCount" Text="—" Style="{StaticResource KpiValue}"/><TextBlock x:Name="ConnectionStatus" Text="Not collected" Style="{StaticResource KpiNote}" MaxHeight="34"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" MinHeight="84" Padding="10"><StackPanel><TextBlock Text="Installed app entries" Style="{StaticResource KpiLabel}"/><TextBlock x:Name="AppsCount" Text="—" Style="{StaticResource KpiValue}"/><TextBlock x:Name="AppsStatus" Text="Not collected" Style="{StaticResource KpiNote}" MaxHeight="34"/></StackPanel></Border>
                         </UniformGrid>
-                        <UniformGrid Columns="2">
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Network activity diagram" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Protocol schematic, not geographic locations or live traffic." FontSize="12"/><local:NetworkOrbitView x:Name="NetworkOrbit" Height="132" AutomationProperties.Name="Schematic network globe; TCP and UDP counts above"/><CheckBox x:Name="VisualMotion" Content="Animate globe" IsChecked="True" Click="ToggleVisualMotion"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="TCP session history" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualTrend" AutomationProperties.Name="TCP history chart"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Process memory" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualMemory" AutomationProperties.Name="Process memory chart"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="TCP connection states" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualNetwork" AutomationProperties.Name="TCP state chart"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Drive capacity" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualStorage" AutomationProperties.Name="Drive capacity chart"/></StackPanel></Border>
-                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Application publishers" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualPublishers" AutomationProperties.Name="Publisher chart"/></StackPanel></Border>
+                        <UniformGrid x:Name="HomeHeroes" Columns="3">
+                            <Border Style="{StaticResource HeroCard}"><StackPanel>
+                                <TextBlock Text="Global network activity" FontSize="18" FontWeight="SemiBold" Style="{StaticResource HeroText}"/>
+                                <TextBlock Text="Observed endpoints · schematic globe" FontSize="11" Style="{StaticResource HeroText}"/>
+                                <Grid Margin="0,4,0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                                    <local:NetworkOrbitView x:Name="NetworkOrbit" Hero="True" Height="130" AutomationProperties.Name="Network globe with imported peer coordinates"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="UDP binds" Style="{StaticResource HeroText}" FontSize="11"/><TextBlock x:Name="VisualUdp" Text="—" Style="{StaticResource HeroText}" FontSize="22" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="VisualUdpStatus" Text="Not collected" Style="{StaticResource HeroText}" FontSize="10" MaxHeight="30"/>
+                                        <TextBlock x:Name="HomeMapStatus" Text="No locations imported" Style="{StaticResource HeroText}" FontSize="11" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <WrapPanel><CheckBox x:Name="VisualMotion" Content="Animate" Foreground="#FFF4E7" IsChecked="True" Click="ToggleVisualMotion" VerticalAlignment="Center" Margin="0,0,8,0"/><Button Content="Peer map" Tag="Internet:2" Click="NavigateHomePage" Padding="8,3" MinHeight="26"/></WrapPanel>
+                            </StackPanel></Border>
+                            <Border Style="{StaticResource HeroCard}"><StackPanel>
+                                <TextBlock Text="System digital twin" FontSize="18" FontWeight="SemiBold" Style="{StaticResource HeroText}"/>
+                                <TextBlock Text="Schematic device layers · latest snapshot" FontSize="11" Style="{StaticResource HeroText}"/>
+                                <Grid Margin="0,4,0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                                    <local:DeviceTwinScene x:Name="HomeTwin" Height="130" AutomationProperties.Name="Interactive device layers"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="HomeTwinCounts" Text="No snapshot" Style="{StaticResource HeroText}" FontSize="12"/>
+                                        <TextBlock Text="Fixed drives" Style="{StaticResource HeroText}" FontSize="11" Margin="0,6,0,0"/><TextBlock x:Name="DriveCount" Text="—" Style="{StaticResource HeroText}" FontSize="21"/>
+                                        <TextBlock x:Name="DriveStatus" Text="Not collected" Style="{StaticResource HeroText}" FontSize="10" MaxHeight="30"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Slider x:Name="HomeTwinRotation" Minimum="-180" Maximum="180" Value="25" ValueChanged="RotateHomeTwin" AutomationProperties.Name="Rotate home device twin"/>
+                            </StackPanel></Border>
+                            <Border Style="{StaticResource Card}" MinHeight="220"><StackPanel>
+                                <TextBlock Text="Threat investigation flow" FontSize="18" FontWeight="SemiBold"/>
+                                <TextBlock Text="Evidence to user-approved review" FontSize="11" Foreground="#68585B"/>
+                                <local:IncidentWorkflowView x:Name="HomeIncidentFlow" Height="72" Margin="0,5,0,0" AutomationProperties.Name="Incident review workflow, not causation"/>
+                                <UniformGrid Columns="3"><TextBlock Text="Trigger" TextAlignment="Center" FontSize="11"/><TextBlock Text="Evidence" TextAlignment="Center" FontSize="11"/><TextBlock Text="Review" TextAlignment="Center" FontSize="11"/></UniformGrid>
+                                <TextBlock x:Name="HomeIncidentStatus" Text="No retained incident observation" FontSize="12" Foreground="#68585B" Margin="0,8,0,5" MaxHeight="42"/>
+                                <Button Content="Open investigation" Tag="Timeline:3" Click="NavigateHomePage" HorizontalAlignment="Left" MinHeight="29"/>
+                            </StackPanel></Border>
                         </UniformGrid>
+                        <UniformGrid x:Name="HomeCharts" Columns="5">
+                            <Border Style="{StaticResource HomeChart}"><StackPanel><TextBlock Text="TCP session trend" FontSize="15" FontWeight="SemiBold"/><StackPanel x:Name="VisualTrend" AutomationProperties.Name="TCP history chart" Margin="0,5,0,0"/></StackPanel></Border>
+                            <Border Style="{StaticResource HomeChart}"><StackPanel><TextBlock Text="TCP states" FontSize="15" FontWeight="SemiBold"/><StackPanel x:Name="VisualNetwork" AutomationProperties.Name="TCP state chart" Margin="0,5,0,0"/></StackPanel></Border>
+                            <Border Style="{StaticResource HomeChart}"><StackPanel><TextBlock Text="Storage usage" FontSize="15" FontWeight="SemiBold"/><StackPanel x:Name="VisualStorage" AutomationProperties.Name="Drive capacity chart" Margin="0,5,0,0"/></StackPanel></Border>
+                            <Border Style="{StaticResource HomeChart}"><StackPanel><TextBlock Text="Declared publishers" FontSize="15" FontWeight="SemiBold"/><StackPanel x:Name="VisualPublishers" AutomationProperties.Name="Publisher chart" Margin="0,5,0,0"/></StackPanel></Border>
+                            <Border Style="{StaticResource HomeChart}"><StackPanel><TextBlock Text="Process memory" FontSize="15" FontWeight="SemiBold"/><StackPanel x:Name="VisualMemory" AutomationProperties.Name="Process memory chart" Margin="0,5,0,0"/></StackPanel></Border>
+                        </UniformGrid>
+                        <Border Style="{StaticResource Card}"><StackPanel>
+                            <CheckBox x:Name="PeriodicOptIn" Content="Refresh snapshots periodically while open" IsChecked="False" Click="TogglePeriodicSnapshots"/>
+                            <TextBlock x:Name="PeriodicStatus" Text="Off · manual refresh only. No background service." Foreground="#68585B" FontSize="12" Margin="0,3,0,0"/>
+                        </StackPanel></Border>
                         <Expander Header="Session review policy" Margin="0,0,0,12">
                             <StackPanel Margin="0,8,0,0">
                                 <TextBlock Text="Adjust Sentinel's review interval and storage advisory threshold. No Windows settings change; applying never starts monitoring." Margin="0,0,0,8"/>
@@ -60,7 +130,7 @@
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <Button DockPanel.Dock="Right" Content="Refresh review" Click="RefreshReview" HorizontalAlignment="Right"/>
-                                    <StackPanel><TextBlock Text="Review priorities" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ReviewSummary" Text="No snapshot yet" Foreground="#53666F"/></StackPanel>
+                                    <StackPanel><TextBlock Text="Review priorities" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ReviewSummary" Text="No snapshot yet" Foreground="#68585B"/></StackPanel>
                                 </DockPanel>
                                 <DataGrid x:Name="ReviewGrid" MaxHeight="230" MinHeight="85" AutomationProperties.Name="Evidence-led review items"><DataGrid.Columns>
                                     <DataGridTextColumn Header="Area" Binding="{Binding Area}" Width="*"/>
@@ -75,7 +145,7 @@
                                 </DataGrid.Columns></DataGrid>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Session change history" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="BaselineStatus" Text="Save a baseline, then refresh to compare registry entries, process identities and drive free space." Margin="0,6,0,0"/><TextBlock Text="Session snapshots stay in memory. Aggregate counts can be explicitly saved from Timeline > Device history." Foreground="#53666F" Margin="0,8,0,0"/></StackPanel></Border>
+                        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Session change history" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="BaselineStatus" Text="Save a baseline, then refresh to compare registry entries, process identities and drive free space." Margin="0,6,0,0"/><TextBlock Text="Session snapshots stay in memory. Aggregate counts can be explicitly saved from Timeline > Device history." Foreground="#68585B" Margin="0,8,0,0"/></StackPanel></Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -228,7 +298,7 @@
                         <TextBox x:Name="ExpectedHash" MaxLength="128" TextWrapping="Wrap" Padding="8" Margin="0,5,0,12" AutomationProperties.Name="Expected SHA-256 fingerprint"/>
                         <Button x:Name="CompareFileButton" Content="Compare fingerprints" Click="CompareFile" IsEnabled="False" HorizontalAlignment="Left"/>
                         <TextBlock x:Name="HashComparison" Margin="0,12,0,8" FontWeight="SemiBold"/>
-                        <TextBlock Text="A matching fingerprint is not proof that the file is safe. Keep Windows security enabled." Foreground="#53666F"/>
+                        <TextBlock Text="A matching fingerprint is not proof that the file is safe. Keep Windows security enabled." Foreground="#68585B"/>
                         <Border Style="{StaticResource Card}" Margin="0,18,0,8">
                             <StackPanel>
                                 <TextBlock Text="Executable signature" FontSize="20" FontWeight="SemiBold"/>
@@ -253,7 +323,7 @@
                         <Button x:Name="CopyButton" Content="Choose source and new destination" Click="CreateVerifiedCopy" Style="{StaticResource Primary}" HorizontalAlignment="Left"/>
                         <TextBlock x:Name="CopyStatus" Text="No copy requested" FontWeight="SemiBold" Margin="0,16,0,5"/>
                         <TextBlock x:Name="CopyHash" Margin="0,5,0,8"/>
-                        <TextBlock Text="A matching SHA-256 verifies bytes, not malware safety or all filesystem metadata. Use a separate trusted backup device for disaster recovery." Foreground="#53666F"/>
+                        <TextBlock Text="A matching SHA-256 verifies bytes, not malware safety or all filesystem metadata. Use a separate trusted backup device for disaster recovery." Foreground="#68585B"/>
                         <Border Style="{StaticResource Card}" Margin="0,18,0,0">
                             <StackPanel>
                                 <TextBlock Text="Multiple files" FontSize="20" FontWeight="SemiBold"/>
@@ -350,7 +420,7 @@
                                 <TextBlock x:Name="CanaryAlert" Text="No session" FontWeight="SemiBold" AutomationProperties.Name="Canary change evidence"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="A change can be normal editing. Changes between checks may be missed. Keep Windows security and backups enabled." Foreground="#53666F"/>
+                        <TextBlock Text="A change can be normal editing. Changes between checks may be missed. Keep Windows security and backups enabled." Foreground="#68585B"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -368,7 +438,7 @@
                             <TextBlock x:Name="ProcessReviewPath"/>
                             <TextBlock x:Name="ProcessReviewHash"/>
                             <TextBlock x:Name="ProcessReviewTrust"/>
-                            <TextBlock Text="Disk file evidence does not attest loaded memory or prove safety." Foreground="#53666F" Margin="0,4,0,0"/>
+                            <TextBlock Text="Disk file evidence does not attest loaded memory or prove safety." Foreground="#68585B" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                     <DataGrid x:Name="PassportGrid" SelectionChanged="ProcessSelectionChanged" SelectionMode="Single" AutomationProperties.Name="Process instance evidence passports"><DataGrid.Columns>
@@ -475,13 +545,15 @@
                         <CheckBox x:Name="UpdateOptIn" Content="Check for updates automatically this session" IsChecked="False" Click="ToggleUpdateChecks" Margin="0,0,0,12"/>
                         <TextBlock x:Name="UpdateStatus" Text="Automatic checks off. No update requests are made." FontWeight="SemiBold" Margin="0,0,0,12"/>
                         <Button Content="Open official releases" Click="OpenReleasePage" HorizontalAlignment="Left"/>
-                        <TextBlock Text="Automatic installation is disabled until a trusted publisher signing identity and a verified update channel are provisioned. Never bypass Windows security warnings." Foreground="#53666F" Margin="0,12,0,0"/>
+                        <TextBlock Text="Automatic installation is disabled until a trusted publisher signing identity and a verified update channel are provisioned. Never bypass Windows security warnings." Foreground="#68585B" Margin="0,12,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
             <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
         </TabControl>
-        <TextBlock Grid.Row="3" Text="Local observations · Optional GitHub update check · No administrator access requested · No account access or traffic payloads" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+        <Border Grid.Row="3" Background="#FFFCF8" BorderBrush="#E3D6CF" BorderThickness="1" CornerRadius="9" Padding="9,5" Margin="4,6,4,0">
+            <DockPanel LastChildFill="True"><TextBlock x:Name="HomeVersion" DockPanel.Dock="Right" Text="Development preview" FontSize="11" Foreground="#68585B" Margin="10,0,0,0"/><TextBlock x:Name="CaptureStatus" Text="No snapshot yet. Reading supported system information…" FontSize="11" Foreground="#68585B" AutomationProperties.Name="Snapshot status"/></DockPanel>
+        </Border>
     </Grid>
     </Grid>
 </Window>

@@ -67,6 +67,10 @@ internal static class Program
         Check(Named<TextBlock>(window,"BaselineStatus").Text.Contains("Baseline saved"), "save baseline UI action");
         var tabs = Named<TabControl>(window,"Pages");
         Check(tabs.Items.Count >= 10, "native feature tabs exist");
+        Named<Button>(window,"NavScan").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Equals(((TabItem)tabs.SelectedItem).Header,"Malware scan"),"top scan navigation routes to native page");
+        Named<Button>(window,"NavHome").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(Equals(((TabItem)tabs.SelectedItem).Header,"Overview"),"top home navigation routes to overview");
         foreach (var size in new[] { (1120d,780d), (800d,600d) })
         {
             window.Width = size.Item1; window.Height = size.Item2;
@@ -95,7 +99,16 @@ internal static class Program
         var motion=Named<CheckBox>(window,"VisualMotion");
         motion.IsChecked=false;motion.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(!Named<NetworkOrbitView>(window,"NetworkOrbit").Motion,"globe animation can be disabled");
+        Check(Named<TextBlock>(window,"HomeMatches").Text=="—" && Named<TextBlock>(window,"HomeReviewed").Text=="—","no fabricated scan metrics before scanning");
+        Check(Named<TextBlock>(window,"HomeTwinCounts").Text.Contains("processes"),"home twin from actual snapshot");
+        Check(Named<TextBlock>(window,"HomeMapStatus").Text=="No locations imported","home map no invented locations");
         Capture(window,Path.Combine(output,"overview.png"));
+        window.Width=1600;window.Height=900;await Settle(window);
+        Capture(window,Path.Combine(output,"overview-wide.png"));
+        window.Width=800;window.Height=600;await Settle(window);
+        Check(Named<System.Windows.Controls.Primitives.UniformGrid>(window,"HomeHeroes").Columns==1,"compact hero layout reflows");
+        Capture(window,Path.Combine(output,"overview-compact.png"));
+        window.Width=1120;window.Height=780;await Settle(window);
         tabs.SelectedItem=tabs.Items.Cast<TabItem>().Single(t=>Equals(t.Header,"Internet"));
         await Settle(window);
         Named<TabControl>(window,"NetworkViews").SelectedIndex=1;

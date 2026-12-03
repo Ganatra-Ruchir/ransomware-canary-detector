@@ -35,6 +35,8 @@ public partial class MainWindow
         if(current is null){PeerMapGraphic.SetPoints(Array.Empty<MappedPeer>());MapRows.ItemsSource=null;MapStatus.Text="No snapshot yet.";return;}
         var map=PeerMap.Build(current.Connections,importedLocations);
         PeerMapGraphic.SetPoints(map.Points);MapRows.ItemsSource=map.Points;
+        NetworkOrbit.SetLocations(map.Points);
+        HomeMapStatus.Text=importedLocations.Count==0?"No locations imported":$"{map.MappedEndpoints} matched endpoint rows · imported";
         MapStatus.Text=$"{map.MappedEndpoints} matched endpoint rows · {map.UnmappedEndpoints} unmapped or non-public rows · {map.OmittedPoints} matched locations omitted by display cap. "+
             (map.Complete?"Snapshot probe complete. ":"Partial snapshot. ")+"Imported coordinates are not independently verified; no routes or live traffic inferred.";
     }
@@ -42,6 +44,8 @@ public partial class MainWindow
     {
         if(TwinScene is null||TwinVisualStatus is null)return;
         TwinScene.SetFrame(frame);
+        HomeTwin.SetFrame(frame);
+        HomeTwinCounts.Text=frame is null?"No retained frame":Count(frame.Snapshot.Applications)+" app entries\n"+Count(frame.Snapshot.Processes)+" processes\n"+Count(frame.Snapshot.Connections)+" TCP rows";
         TwinVisualStatus.Text=frame is null?"No retained frame.":frame.Label+" · "+Count(frame.Snapshot.Processes)+" processes · "+Count(frame.Snapshot.Applications)+" app entries · "+Count(frame.Snapshot.Drives)+" drives.";
     }
     private void RotateTwin(object sender,RoutedPropertyChangedEventArgs<double> e)
@@ -65,9 +69,9 @@ public sealed class PeerCoordinateView:FrameworkElement
         base.OnRender(dc);
         double w=ActualWidth,h=ActualHeight;if(w<40||h<40)return;
         var area=new Rect(18,14,w-36,h-28);
-        var border=new Pen(new SolidColorBrush(Color.FromRgb(197,211,226)),1);
-        var ink=new SolidColorBrush(Color.FromRgb(48,94,153));
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(240,245,251)),border,area,8,8);
+        var border=new Pen(new SolidColorBrush(Color.FromRgb(216,194,182)),1);
+        var ink=new SolidColorBrush(Color.FromRgb(112,37,53));
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(250,242,234)),border,area,8,8);
         Point At(double lat,double lon)=>new(area.Left+(lon+180)/360*area.Width,area.Top+(90-lat)/180*area.Height);
         for(int lat=-60;lat<=60;lat+=30)dc.DrawLine(border,At(lat,-180),At(lat,180));
         for(int lon=-150;lon<=150;lon+=30)dc.DrawLine(border,At(-90,lon),At(90,lon));
@@ -101,7 +105,7 @@ public sealed class DeviceTwinScene:Grid
         // Schematic device: separate layers of actual observed counts, not hardware layout.
         var layers=new[]{(s.Applications.Items.Count,s.Applications.Complete),(s.Processes.Items.Count,s.Processes.Complete),
             (s.Connections.Items.Count,s.Connections.Complete),(s.Drives.Items.Count,s.Drives.Complete)};
-        var colors=new[]{Color.FromRgb(48,94,153),Color.FromRgb(89,135,173),Color.FromRgb(129,166,192),Color.FromRgb(165,186,209)};
+        var colors=new[]{Color.FromRgb(112,37,53),Color.FromRgb(158,87,93),Color.FromRgb(181,133,82),Color.FromRgb(232,192,144)};
         for(int i=0;i<layers.Length;i++)
         {
             var (count,complete)=layers[i];
@@ -134,14 +138,14 @@ public sealed class IncidentWorkflowView:FrameworkElement
     private void RefreshTimer(){if(IsLoaded&&IsVisible&&motion&&incident is not null&&SystemParameters.ClientAreaAnimation)timer.Start();else timer.Stop();}
     protected override void OnRender(DrawingContext dc)
     {
-        base.OnRender(dc);if(incident is null)return;
+        base.OnRender(dc);
         double w=ActualWidth,h=ActualHeight;if(w<100||h<30)return;
-        var ink=new SolidColorBrush(Color.FromRgb(48,94,153));
-        var pale=new SolidColorBrush(Color.FromRgb(232,239,248));var y=h/2;
+        var ink=new SolidColorBrush(Color.FromRgb(112,37,53));
+        var pale=new SolidColorBrush(Color.FromRgb(244,230,221));var y=h/2;
         var positions=new[]{w*0.17,w*0.5,w*0.83};
         var line=new Pen(ink,1){DashStyle=DashStyles.Dash};
         dc.DrawLine(line,new Point(positions[0],y),new Point(positions[2],y));
         foreach(double x in positions)dc.DrawEllipse(pale,new Pen(ink,1.5),new Point(x,y),17,17);
-        if(motion&&SystemParameters.ClientAreaAnimation)dc.DrawEllipse(ink,null,new Point(positions[0]+phase*(positions[2]-positions[0]),y),4,4);
+        if(incident is not null&&motion&&SystemParameters.ClientAreaAnimation)dc.DrawEllipse(ink,null,new Point(positions[0]+phase*(positions[2]-positions[0]),y),4,4);
     }
 }

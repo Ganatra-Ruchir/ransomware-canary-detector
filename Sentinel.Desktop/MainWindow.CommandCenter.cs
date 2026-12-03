@@ -25,8 +25,8 @@ public partial class MainWindow
         RenderPeerMap();
         VisualSnapshot.Text=$"Observed {snapshot.CapturedAt.ToLocalTime():HH:mm:ss} · local snapshot";
     }
-    private static readonly Brush AccentBrush=new SolidColorBrush(Color.FromRgb(48,94,153));
-    private static readonly Brush MutedBrush=new SolidColorBrush(Color.FromRgb(74,90,108));
+    private static readonly Brush AccentBrush=new SolidColorBrush(Color.FromRgb(112,37,53));
+    private static readonly Brush MutedBrush=new SolidColorBrush(Color.FromRgb(104,88,91));
     private static TextBlock Label(string text,double size=12)=>new(){Text=text,FontSize=size,Foreground=MutedBrush,TextWrapping=TextWrapping.Wrap};
     private static void DrawBars(StackPanel host,VisualPanel p,bool percent)
     {
@@ -42,7 +42,7 @@ public partial class MainWindow
             var name=Label(row.Label);name.TextTrimming=TextTrimming.CharacterEllipsis;name.TextWrapping=TextWrapping.NoWrap;name.ToolTip=row.Label;
             var number=Label(row.Display);number.FontWeight=FontWeights.SemiBold;number.Margin=new Thickness(8,0,0,0);Grid.SetColumn(number,1);
             line.Children.Add(name);line.Children.Add(number);host.Children.Add(line);
-            var bar=new Grid{Height=6,Margin=new Thickness(0,3,0,0),Background=new SolidColorBrush(Color.FromRgb(233,238,244))};
+            var bar=new Grid{Height=6,Margin=new Thickness(0,3,0,0),Background=new SolidColorBrush(Color.FromRgb(239,228,220))};
             double share=Math.Clamp(row.Value/max,0,1);
             bar.ColumnDefinitions.Add(new(){Width=new GridLength(share,GridUnitType.Star)});
             bar.ColumnDefinitions.Add(new(){Width=new GridLength(1-share,GridUnitType.Star)});
@@ -55,7 +55,7 @@ public partial class MainWindow
         host.Children.Clear();host.Children.Add(Label(p.Detail));
         double total=p.Rows.Sum(x=>x.Value);
         if(total<=0){host.Children.Add(Label("No observed TCP states."));return;}
-        var palette=new[]{Color.FromRgb(48,94,153),Color.FromRgb(89,135,173),Color.FromRgb(129,166,192),Color.FromRgb(165,186,209),Color.FromRgb(99,111,137),Color.FromRgb(186,198,212)};
+        var palette=new[]{Color.FromRgb(112,37,53),Color.FromRgb(158,87,93),Color.FromRgb(181,133,82),Color.FromRgb(204,170,132),Color.FromRgb(133,101,101),Color.FromRgb(220,196,180)};
         var ring=new Canvas{Width=124,Height=124};
         double angle=-90;
         for(int i=0;i<p.Rows.Count;i++)
@@ -106,10 +106,10 @@ public partial class MainWindow
             Canvas.SetLeft(marker,x-3.5);Canvas.SetTop(marker,y-3.5);c.Children.Add(marker);last=new Point(x,y);
         }
         host.Children.Add(new Viewbox{Stretch=Stretch.Uniform,MaxHeight=110,Child=c});
-        host.Children.Add(Label(string.Join(" · ",rows.Select(x=>x.Label+" "+x.Display))));
+        host.Children.Add(Label(string.Join(" · ",rows.TakeLast(4).Select(x=>x.Label+" "+x.Display))));
     }
     private void ToggleVisualMotion(object sender,RoutedEventArgs e)
-    {if(NetworkOrbit is not null)NetworkOrbit.Motion=VisualMotion.IsChecked==true;}
+    {if(NetworkOrbit is not null)NetworkOrbit.Motion=VisualMotion.IsChecked==true;if(HomeIncidentFlow is not null)HomeIncidentFlow.Motion=VisualMotion.IsChecked==true;}
     private void OpenScanFromOverview(object sender,RoutedEventArgs e)
     {Pages.SelectedItem=Pages.Items.Cast<TabItem>().First(t=>Equals(t.Header,"Malware scan"));}
     private void OpenNetworkFromOverview(object sender,RoutedEventArgs e)
@@ -122,6 +122,9 @@ public sealed class NetworkOrbitView:FrameworkElement
     private readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(80)};
     private double phase;
     private int tcp;private int? udp;private bool complete,observed,motion;
+    private IReadOnlyList<MappedPeer> locations=Array.Empty<MappedPeer>();
+    public bool Hero { get; set; }
+    public void SetLocations(IReadOnlyList<MappedPeer> values){locations=values;InvalidateVisual();}
     public bool Motion{get=>motion;set{motion=value;UpdateTimer();InvalidateVisual();}}
     public NetworkOrbitView()
     {
@@ -139,10 +142,11 @@ public sealed class NetworkOrbitView:FrameworkElement
         base.OnRender(dc);
         double radius=Math.Max(1,Math.Min(ActualWidth,ActualHeight)*0.34);
         var center=new Point(ActualWidth/2,ActualHeight/2);
-        var blue=new SolidColorBrush(Color.FromRgb(48,94,153));
-        var pale=new SolidColorBrush(Color.FromRgb(204,219,236));
+        var blue=new SolidColorBrush(Hero?Color.FromRgb(244,204,147):Color.FromRgb(112,37,53));
+        var pale=new SolidColorBrush(Hero?Color.FromRgb(157,104,98):Color.FromRgb(210,183,174));
         var pen=new Pen(pale,1);
-        dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(238,244,251)),new Pen(blue,1.4),center,radius,radius);
+        Brush sphere=Hero?new RadialGradientBrush(Color.FromRgb(111,52,65),Color.FromRgb(59,24,35)):new SolidColorBrush(Color.FromRgb(250,239,231));
+        dc.DrawEllipse(sphere,new Pen(blue,1.4),center,radius,radius);
         foreach(double y in new[]{-.55,0,.55})
         {
             double ry=radius*Math.Sqrt(1-y*y);
@@ -154,10 +158,17 @@ public sealed class NetworkOrbitView:FrameworkElement
             dc.DrawEllipse(null,pen,center,w,radius);
         }
         dc.DrawEllipse(null,new Pen(blue,1){DashStyle=DashStyles.Dash},center,radius*1.25,radius*1.25);
-        dc.DrawEllipse(blue,null,center,4,4);
+        // Actual imported peer coordinates only, orthographic projection of visible hemisphere.
+        foreach(var p in locations)
+        {
+            double lat=p.Latitude*Math.PI/180,lon=p.Longitude*Math.PI/180+phase;
+            if(Math.Cos(lat)*Math.Cos(lon)<0)continue;
+            var pos=new Point(center.X+radius*Math.Cos(lat)*Math.Sin(lon),center.Y-radius*Math.Sin(lat));
+            dc.DrawEllipse(blue,null,pos,Math.Min(4,1.5+Math.Sqrt(p.ObservedEndpoints)),Math.Min(4,1.5+Math.Sqrt(p.ObservedEndpoints)));
+        }
         if(!observed)return;
-        // Fixed positions are protocol categories, not geographic coordinates or peers.
-        if(tcp>0)dc.DrawEllipse(blue,null,new Point(center.X-radius*1.25,center.Y),complete?6:4,complete?6:4);
-        if(udp is >0)dc.DrawEllipse(blue,null,new Point(center.X+radius*1.25,center.Y),6,6);
+        // Outer markers are protocol categories only, not peer coordinates.
+        if(tcp>0)dc.DrawEllipse(blue,null,new Point(center.X-radius*1.25,center.Y),complete?3:2,complete?3:2);
+        if(udp is >0)dc.DrawEllipse(blue,null,new Point(center.X+radius*1.25,center.Y),3,3);
     }
 }

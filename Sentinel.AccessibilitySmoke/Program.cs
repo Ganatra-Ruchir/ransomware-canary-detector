@@ -58,6 +58,8 @@ internal static class Program
         {
             w.Width=size.Item1;w.Height=size.Item2;
             await Select("Overview");
+            Inspect(Named<Button>(w,"NavHome"),PatternInterface.Invoke,"home navigation");
+            Inspect(Named<Button>(w,"NavScan"),PatternInterface.Invoke,"scan navigation");
             Inspect(Named<Button>(w,"RefreshButton"),PatternInterface.Invoke,"refresh");
             Inspect(Named<Button>(w,"BaselineButton"),PatternInterface.Invoke,"baseline");
             Inspect(Named<CheckBox>(w,"PeriodicOptIn"),PatternInterface.Toggle,"periodic consent");

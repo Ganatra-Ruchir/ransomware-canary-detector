@@ -20,6 +20,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Closed += (_, _) => { windowClosed = true; malwareCancellation?.Cancel(); storageCancellation?.Cancel(); batchCancellation?.Cancel(); duplicateCancellation?.Cancel(); messageGeneration++; processReviewGeneration++; };
+        feedTimer.Tick += PollLocalFeed;
+        Closed += (_, _) => StopFeedCore();
         malwareWatchTimer.Tick += PollMalwareWatch;
         Closed += (_, _) => StopMalwareWatchCore();
         canaryTimer.Tick += CheckCanary;

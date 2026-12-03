@@ -59,6 +59,10 @@ See [trust model](docs/THREAT-MODEL.md). Windows Defender should remain active. 
 
 [MIT license](LICENSE).
 
+## Additional antivirus preview
+
+Encrypted recovery copies, opt-in refresh of a local signed hash-pack file, and experimental user-trained static-feature model scoring are available in Malware scan. Windows Security opens the existing provider settings; Sentinel does not intercept system-wide execution. No publisher certificate, independent malware corpus or hosted signature service is included. See [limits and setup](docs/MALWARE-SCAN.md).
+
 ## Native UI verification
 
 Windows CI runs `dotnet run --project Sentinel.UiSmoke -c Release -- ui-captures`, opening the actual WPF window, checking tab layout at normal and minimum window sizes, exercising baseline and message controls, and producing PNG client-area captures. These captures are runtime evidence, not an independent accessibility or interactive usability audit. See the `sentinel-wpf-runtime-captures` workflow artifact.

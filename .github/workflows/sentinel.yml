@@ -43,6 +43,13 @@ jobs:
       - name: Build standalone Windows setup
         shell: pwsh
         run: ./installer/build-preview.ps1
+      - name: Confirm unsigned preview cannot pass trusted release gate
+        shell: pwsh
+        run: |
+          $rejected = $false
+          try { ./installer/verify-signed-release.ps1 -PublisherCertificateSha256 ('0' * 64) -Files @('installer-output/SentinelPC-Setup.exe') }
+          catch { $rejected = $true }
+          if (!$rejected) { throw 'Unsigned installer passed trusted release gate' }
       - name: Test setup lifecycle
         shell: pwsh
         run: ./installer/smoke-test.ps1

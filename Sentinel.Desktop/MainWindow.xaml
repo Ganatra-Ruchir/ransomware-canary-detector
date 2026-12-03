@@ -139,6 +139,10 @@
                             <StackPanel Margin="0,4,0,0">
                                 <WrapPanel><Button x:Name="MalwarePackLoad" Content="Import signed hash pack" Click="LoadMalwarePack"/><Button x:Name="MalwarePackClear" Content="Clear pack" Click="ClearMalwarePack"/></WrapPanel>
                                 <TextBlock x:Name="MalwarePackStatus" Text="No signed pack loaded." TextWrapping="Wrap" Margin="0,4,0,4"/>
+                                <WrapPanel><Button x:Name="MalwareFeedStart" Content="Auto-refresh local signed pack" Click="StartLocalFeed"/><Button x:Name="MalwareFeedStop" Content="Stop refresh" Click="StopLocalFeed" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="MalwareFeedStatus" Text="Off." TextWrapping="Wrap"/>
+                                <WrapPanel><Button x:Name="MalwareModelTrain" Content="Train experimental model from CSV" Click="TrainFileModel"/><Button x:Name="MalwareModelClear" Content="Clear model" Click="ClearFileModel"/></WrapPanel>
+                                <TextBlock x:Name="MalwareModelStatus" Text="No model loaded." TextWrapping="Wrap"/>
                                 <TextBlock Text="Optional SHA-256 deny list (one per line, unauthenticated)" FontWeight="SemiBold"/>
                                 <TextBox x:Name="MalwareHashes" AcceptsReturn="True" MaxLength="16896" Height="48" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Optional SHA-256 deny list"/>
                             </StackPanel>
@@ -148,6 +152,14 @@
                                 <TextBlock Text="Review new direct-child file changes locally while open. No initial scan, provider calls or execution blocking." TextWrapping="Wrap"/>
                                 <WrapPanel><Button x:Name="MalwareWatchStart" Content="Start folder watch" Click="StartMalwareWatch"/><Button x:Name="MalwareWatchStop" Content="Stop watch" Click="StopMalwareWatch" IsEnabled="False"/></WrapPanel>
                                 <TextBlock x:Name="MalwareWatchStatus" Text="Off." TextWrapping="Wrap" AutomationProperties.Name="Folder watch status"/>
+                            </StackPanel>
+                        </Expander>
+                        <Expander Header="Encrypted recovery and Windows protection" Margin="0,4,0,4">
+                            <StackPanel>
+                                <TextBlock Text="Encrypted recovery copy only; original remains. Restore requires original SHA-256 and creates a non-executable name. No hardened execution blocking." TextWrapping="Wrap"/>
+                                <PasswordBox x:Name="MalwareVaultPassword" MaxLength="128" AutomationProperties.Name="Vault passphrase (12 to 128 characters)" Margin="0,4,0,4"/>
+                                <WrapPanel><Button x:Name="MalwareVaultSave" Content="Encrypt selected detection copy" Click="SaveVaultCopy" IsEnabled="False"/><Button x:Name="MalwareVaultRestore" Content="Restore encrypted copy" Click="RestoreVaultCopy"/><Button Content="Open Windows Security" Click="OpenSystemProtection"/></WrapPanel>
+                                <TextBlock x:Name="MalwareVaultStatus" Text="No vault operation." TextWrapping="Wrap"/>
                             </StackPanel>
                         </Expander>
                         <Expander Header="Manual isolation and restore" Margin="0,4,0,4">

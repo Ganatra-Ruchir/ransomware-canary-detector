@@ -122,23 +122,42 @@
                 </TabControl></TabItem>
             <TabItem Header="Malware scan">
                 <DockPanel Margin="12">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <TextBlock Text="Malware review" FontSize="25" FontWeight="SemiBold"/>
-                        <TextBlock Text="On-demand Windows provider scan. Choose up to 16 files, 8 MiB each. No automatic quarantine, deletion or background protection. The provider may use cloud analysis under its own settings." TextWrapping="Wrap" Margin="0,6,0,10"/>
-                        <TextBlock Text="Optional SHA-256 deny-list (one fingerprint per line, source not authenticated)" FontWeight="SemiBold"/>
-                        <TextBox x:Name="MalwareHashes" AcceptsReturn="True" MaxLength="16896" Height="68" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Optional SHA-256 deny list" Margin="0,4,0,8"/>
+                        <TextBlock Text="Local hash and advisory checks. Windows provider scanning is optional. No continuous protection." TextWrapping="Wrap" Margin="0,4,0,8"/>
                         <WrapPanel>
-                            <Button x:Name="MalwareStart" Content="Choose files and scan" Click="StartMalwareScan" Style="{StaticResource Primary}"/>
-                            <Button x:Name="MalwareCancel" Content="Cancel between files" Click="CancelMalwareScan" IsEnabled="False"/>
+                            <Button x:Name="MalwareStart" Content="Scan files" Click="StartMalwareScan" Style="{StaticResource Primary}"/>
+                            <Button x:Name="MalwareFolder" Content="Scan folder" Click="StartMalwareFolder"/>
+                            <Button x:Name="MalwareCancel" Content="Cancel" Click="CancelMalwareScan" IsEnabled="False"/>
                             <Button x:Name="MalwareClear" Content="Clear results" Click="ClearMalwareScan"/>
                         </WrapPanel>
-                        <TextBlock x:Name="MalwareStatus" Text="No scan performed." TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Malware scan progress"/>
+                        <WrapPanel Margin="0,4,0,4">
+                            <CheckBox x:Name="MalwareProvider" Content="Use Windows antimalware provider" Margin="0,0,12,0"/>
+                            <CheckBox x:Name="MalwareRecursive" Content="Include nested folders (bounded)"/>
+                        </WrapPanel>
+                        <Expander Header="Detection sources" Margin="0,4,0,4">
+                            <StackPanel Margin="0,4,0,0">
+                                <WrapPanel><Button x:Name="MalwarePackLoad" Content="Import signed hash pack" Click="LoadMalwarePack"/><Button x:Name="MalwarePackClear" Content="Clear pack" Click="ClearMalwarePack"/></WrapPanel>
+                                <TextBlock x:Name="MalwarePackStatus" Text="No signed pack loaded." TextWrapping="Wrap" Margin="0,4,0,4"/>
+                                <TextBlock Text="Optional SHA-256 deny list (one per line, unauthenticated)" FontWeight="SemiBold"/>
+                                <TextBox x:Name="MalwareHashes" AcceptsReturn="True" MaxLength="16896" Height="48" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Optional SHA-256 deny list"/>
+                            </StackPanel>
+                        </Expander>
+                        <Expander Header="Manual isolation and restore" Margin="0,4,0,4">
+                            <StackPanel>
+                                <TextBlock Text="Renames a selected detection in place; not hardened quarantine. File remains accessible. Only user-profile files outside AppData." TextWrapping="Wrap"/>
+                                <Button x:Name="MalwareIsolate" Content="Isolate selected detection" Click="IsolateMalwareFile" IsEnabled="False" HorizontalAlignment="Left"/>
+                                <TextBox x:Name="MalwareRestoreHash" MaxLength="64" AutomationProperties.Name="Original SHA-256 for restoration" Margin="0,4,0,4"/>
+                                <Button x:Name="MalwareRestore" Content="Restore isolated file using original SHA-256" Click="RestoreMalwareFile" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Expander>
+                        <TextBlock x:Name="MalwareStatus" Text="No scan performed." TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="Malware scan progress"/>
                     </StackPanel>
-                    <DataGrid x:Name="MalwareGrid" AutomationProperties.Name="Malware scan evidence" IsReadOnly="True" AutoGenerateColumns="False">
+                    <DataGrid x:Name="MalwareGrid" AutomationProperties.Name="Malware scan evidence" IsReadOnly="True" AutoGenerateColumns="False" SelectionChanged="MalwareIsolationSelection">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="File" Binding="{Binding File}" Width="*"/>
                             <DataGridTextColumn Header="Result" Binding="{Binding Status}" Width="*"/>
-                            <DataGridTextColumn Header="Provider evidence" Binding="{Binding Provider}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                            <DataGridTextColumn Header="Detection evidence" Binding="{Binding Provider}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
                             <DataGridTextColumn Header="SHA-256" Binding="{Binding Fingerprint}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
                         </DataGrid.Columns>
                     </DataGrid>

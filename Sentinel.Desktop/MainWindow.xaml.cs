@@ -19,7 +19,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Closed += (_, _) => { windowClosed = true; storageCancellation?.Cancel(); batchCancellation?.Cancel(); duplicateCancellation?.Cancel(); messageGeneration++; processReviewGeneration++; };
+        Closed += (_, _) => { windowClosed = true; malwareCancellation?.Cancel(); storageCancellation?.Cancel(); batchCancellation?.Cancel(); duplicateCancellation?.Cancel(); messageGeneration++; processReviewGeneration++; };
+        malwareWatchTimer.Tick += PollMalwareWatch;
+        Closed += (_, _) => StopMalwareWatchCore();
         canaryTimer.Tick += CheckCanary;
         snapshotTimer.Tick += async (_, _) => await Capture(true);
         Closed += (_, _) => { snapshotTimer.Stop(); snapshotGeneration++; };

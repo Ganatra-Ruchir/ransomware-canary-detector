@@ -61,6 +61,10 @@ internal static class Program
             Inspect(Named<Button>(w,"RefreshButton"),PatternInterface.Invoke,"refresh");
             Inspect(Named<Button>(w,"BaselineButton"),PatternInterface.Invoke,"baseline");
             Inspect(Named<CheckBox>(w,"PeriodicOptIn"),PatternInterface.Toggle,"periodic consent");
+            await Select("Malware scan");
+            Inspect(Named<Button>(w,"MalwareStart"),PatternInterface.Invoke,"file scan");
+            Inspect(Named<Button>(w,"MalwareFolder"),PatternInterface.Invoke,"folder scan");
+            Inspect(Named<CheckBox>(w,"MalwareProvider"),PatternInterface.Toggle,"malware provider consent");
             await Select("Messages");
             Inspect(Named<TextBox>(w,"MessageText"),PatternInterface.Value,"message input");
             Inspect(Named<Button>(w,"MessageReviewButton"),PatternInterface.Invoke,"message review");

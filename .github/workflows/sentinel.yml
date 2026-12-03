@@ -1,0 +1,79 @@
+name: Sentinel PC checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project Sentinel.Tests -c Release
+      - name: Exercise native WPF window
+        run: dotnet run --project Sentinel.UiSmoke -c Release -- ui-captures
+      - name: Check accessibility automation names, patterns and keyboard focus
+        run: dotnet run --project Sentinel.AccessibilitySmoke -c Release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sentinel-wpf-runtime-captures
+          path: ui-captures/
+          if-no-files-found: error
+          retention-days: 7
+      - run: dotnet publish Sentinel.Desktop -c Release -r win-x64 --self-contained true -o publish
+      - name: Verify output exists and record checksums
+        shell: pwsh
+        run: |
+          if (!(Test-Path publish/Sentinel.Desktop.exe)) { throw "Missing executable" }
+          Get-ChildItem publish -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content publish-checksums.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sentinel-pc-windows-preview-unsigned
+          path: |
+            publish/
+            publish-checksums.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build standalone Windows setup
+        shell: pwsh
+        run: ./installer/build-preview.ps1
+      - name: Confirm unsigned preview cannot pass trusted release gate
+        shell: pwsh
+        run: |
+          $rejected = $false
+          try { ./installer/verify-signed-release.ps1 -PublisherCertificateSha256 ('0' * 64) -Files @('installer-output/SentinelPC-Setup.exe') }
+          catch { $rejected = $true }
+          if (!$rejected) { throw 'Unsigned installer passed trusted release gate' }
+      - name: Test setup lifecycle
+        shell: pwsh
+        run: ./installer/smoke-test.ps1
+      - name: Rehearse distinct-version upgrade and recovery
+        shell: pwsh
+        run: ./installer/test-upgrade-rollback.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sentinel-pc-setup-unsigned
+          path: |
+            installer-output/SentinelPC-Setup.exe
+            installer-output/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+  portable-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project Sentinel.Tests -c Release
+      - name: Test feature-only EMBER adapter
+        run: python3 research/test_ember_to_sentinel.py

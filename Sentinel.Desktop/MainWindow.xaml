@@ -1,0 +1,487 @@
+<Window x:Class="Sentinel.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Sentinel.Desktop"
+    Title="Sentinel PC" Width="1120" Height="780" MinWidth="800" MinHeight="600" Background="#F4F6FA" FontFamily="Segoe UI" FontSize="14"
+    Loaded="OnLoaded">
+    <Window.Resources>
+        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#22313A"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+        <Style TargetType="Button"><Setter Property="Padding" Value="16,10"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="MinHeight" Value="38"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#22313A"/><Setter Property="BorderBrush" Value="#CBD5D9"/><Setter Property="Cursor" Value="Hand"/></Style>
+        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#305E99"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#305E99"/></Style>
+        <Style TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E1E7E8"/><Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="MinRowHeight" Value="35"/><Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="AlternatingRowBackground" Value="#F6F8F8"/></Style>
+        <Style x:Key="WrappedCell" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Padding" Value="5,4"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+        <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,12,12"/><Setter Property="BorderBrush" Value="#DCE3E5"/><Setter Property="BorderThickness" Value="1"/></Style>
+    </Window.Resources>
+    <Grid Background="#F4F6FA">
+    <Grid Margin="16,12">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,18">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button x:Name="BaselineButton" Content="Save session baseline" Click="SaveBaseline" IsEnabled="False" AutomationProperties.Name="Save current snapshot as session baseline"/>
+                <Button x:Name="RefreshButton" Content="Refresh snapshot" Click="Refresh" Style="{StaticResource Primary}"/>
+            </StackPanel>
+            <StackPanel><TextBlock Text="Sentinel PC" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Device intelligence · User-controlled preview" Foreground="#53666F" Margin="0,3,0,0"/></StackPanel>
+        </DockPanel>
+        <Border Grid.Row="1" Background="#E8EFF8" CornerRadius="8" Padding="14,10" Margin="0,0,0,15">
+            <TextBlock x:Name="CaptureStatus" Text="No snapshot yet. Reading supported system information…" AutomationProperties.Name="Snapshot status"/>
+        </Border>
+        <TabControl Grid.Row="2" Background="White" BorderBrush="#DCE3E5" Padding="14" x:Name="Pages">
+            <TabItem Header="Overview">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="Security command center" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="VisualSnapshot" Text="Waiting for local snapshot" Margin="0,4,0,10" Foreground="#53666F"/>
+                        <WrapPanel Margin="0,0,0,10"><Button Content="Scan for threats" Click="OpenScanFromOverview" Style="{StaticResource Primary}"/><Button Content="Explore network" Click="OpenNetworkFromOverview"/></WrapPanel>
+                        <StackPanel Margin="0,0,0,12"><CheckBox x:Name="PeriodicOptIn" Content="Refresh snapshots periodically while open" IsChecked="False" Click="TogglePeriodicSnapshots"/><TextBlock x:Name="PeriodicStatus" Text="Off · manual refresh only. No background service." Foreground="#53666F" Margin="0,4,0,0"/></StackPanel>
+                        <UniformGrid Columns="5">
+                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Installed apps" Foreground="#53666F"/><TextBlock x:Name="AppsCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="AppsStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Running processes" Foreground="#53666F"/><TextBlock x:Name="ProcessCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="ProcessStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="TCP connections" Foreground="#53666F"/><TextBlock x:Name="ConnectionCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,6,8"><StackPanel><TextBlock Text="Fixed drives" Foreground="#53666F"/><TextBlock x:Name="DriveCount" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="DriveStatus" Text="Not collected"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,0,8"><StackPanel><TextBlock Text="UDP binds" Foreground="#53666F"/><TextBlock x:Name="VisualUdp" Text="—" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="VisualUdpStatus" Text="Not collected"/></StackPanel></Border>
+                        </UniformGrid>
+                        <UniformGrid Columns="2">
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Network activity diagram" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Protocol schematic, not geographic locations or live traffic." FontSize="12"/><local:NetworkOrbitView x:Name="NetworkOrbit" Height="132" AutomationProperties.Name="Schematic network globe; TCP and UDP counts above"/><CheckBox x:Name="VisualMotion" Content="Animate globe" IsChecked="True" Click="ToggleVisualMotion"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="TCP session history" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualTrend" AutomationProperties.Name="TCP history chart"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Process memory" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualMemory" AutomationProperties.Name="Process memory chart"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="TCP connection states" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualNetwork" AutomationProperties.Name="TCP state chart"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Drive capacity" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualStorage" AutomationProperties.Name="Drive capacity chart"/></StackPanel></Border>
+                            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Application publishers" FontSize="17" FontWeight="SemiBold"/><StackPanel x:Name="VisualPublishers" AutomationProperties.Name="Publisher chart"/></StackPanel></Border>
+                        </UniformGrid>
+                        <Expander Header="Session review policy" Margin="0,0,0,12">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="Adjust Sentinel's review interval and storage advisory threshold. No Windows settings change; applying never starts monitoring." Margin="0,0,0,8"/>
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Refresh interval"/><ComboBox x:Name="PolicyInterval" SelectedIndex="0" MinWidth="140" AutomationProperties.Name="Refresh interval"><ComboBoxItem Content="1 minute"/><ComboBoxItem Content="2 minutes"/><ComboBoxItem Content="5 minutes"/></ComboBox></StackPanel>
+                                    <StackPanel Margin="0,0,12,8"><TextBlock Text="Storage advisory below"/><ComboBox x:Name="PolicyStorage" SelectedIndex="1" MinWidth="140" AutomationProperties.Name="Low storage percent"><ComboBoxItem Content="5%"/><ComboBoxItem Content="10%"/><ComboBoxItem Content="15%"/><ComboBoxItem Content="20%"/></ComboBox></StackPanel>
+                                </WrapPanel>
+                                <WrapPanel><Button Content="Apply review policy" Click="ApplyReviewPolicy"/><Button x:Name="PolicyUndo" Content="Undo last policy" Click="UndoReviewPolicy" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="PolicyStatus" Text="1 minute · 10% storage threshold · session only" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="Active review policy"/>
+                            </StackPanel>
+                        </Expander>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="Refresh review" Click="RefreshReview" HorizontalAlignment="Right"/>
+                                    <StackPanel><TextBlock Text="Review priorities" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ReviewSummary" Text="No snapshot yet" Foreground="#53666F"/></StackPanel>
+                                </DockPanel>
+                                <DataGrid x:Name="ReviewGrid" MaxHeight="230" MinHeight="85" AutomationProperties.Name="Evidence-led review items"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="Area" Binding="{Binding Area}" Width="*"/>
+                                    <DataGridTextColumn Header="Observation" Binding="{Binding Observation}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                                    <DataGridTextColumn Header="Next step" Binding="{Binding NextStep}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                                <TextBlock Text="Windows Security Center · reported provider status" FontWeight="SemiBold" Margin="0,16,0,8"/>
+                                <DataGrid x:Name="SecurityGrid" MaxHeight="230" AutomationProperties.Name="Windows Security Center provider status"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="Provider" Binding="{Binding Category}" Width="*"/>
+                                    <DataGridTextColumn Header="State" Binding="{Binding State}" Width="*"/>
+                                    <DataGridTextColumn Header="Evidence" Binding="{Binding Detail}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Session change history" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="BaselineStatus" Text="Save a baseline, then refresh to compare registry entries, process identities and drive free space." Margin="0,6,0,0"/><TextBlock Text="Session snapshots stay in memory. Aggregate counts can be explicitly saved from Timeline > Device history." Foreground="#53666F" Margin="0,8,0,0"/></StackPanel></Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Applications"><DataGrid x:Name="AppsGrid" AutomationProperties.Name="Installed application registry entries"><DataGrid.Columns><DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/><DataGridTextColumn Header="Declared publisher (not verified)" Binding="{Binding Publisher}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Processes"><DataGrid x:Name="ProcessGrid" AutomationProperties.Name="Running processes"><DataGrid.Columns><DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/><DataGridTextColumn Header="Working set (bytes)" Binding="{Binding MemoryBytes, StringFormat=N0, TargetNullValue=Unknown}" Width="*"/><DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+            <TabItem Header="Internet"><TabControl x:Name="NetworkViews" Padding="6"><TabItem Header="TCP"><DataGrid x:Name="NetworkGrid" AutomationProperties.Name="TCP endpoint snapshot with reported owner PID, application identity unverified"><DataGrid.Columns><DataGridTextColumn Header="Local endpoint" Binding="{Binding Local}" Width="2*"/><DataGridTextColumn Header="Remote endpoint" Binding="{Binding Remote}" Width="2*"/><DataGridTextColumn Header="TCP state" Binding="{Binding State}" Width="*"/><DataGridTextColumn Header="Owner PID" Binding="{Binding OwnerPid, TargetNullValue=Unknown}" Width="*"/></DataGrid.Columns></DataGrid></TabItem>
+                <TabItem Header="UDP"><DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12"><TextBlock Text="UDP bound endpoints" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Windows reports local bind endpoints and owner PIDs, not remote peers, traffic or executable trust." Margin="0,6,0,8"/><TextBlock x:Name="UdpStatus" Text="No observation yet"/></StackPanel>
+                    <DataGrid x:Name="UdpGrid" AutomationProperties.Name="UDP bound endpoint ownership"><DataGrid.Columns><DataGridTextColumn Header="Local endpoint" Binding="{Binding Local}" Width="3*"/><DataGridTextColumn Header="Reported owner PID" Binding="{Binding OwnerPid, TargetNullValue=Unknown}" Width="2*"/></DataGrid.Columns></DataGrid>
+                </DockPanel></TabItem>
+                <TabItem Header="Peer map"><DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock Text="Geographic peer coordinates" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="Offline coordinate grid, not a route map. Import ip,latitude,longitude CSV from a source you trust; no automatic lookup." Margin="0,4,0,6"/>
+                        <WrapPanel><Button x:Name="MapImport" Content="Import location CSV" Click="ImportPeerLocations"/><Button Content="Clear locations" Click="ClearPeerLocations"/></WrapPanel>
+                        <TextBlock x:Name="MapStatus" Text="No snapshot yet." TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <local:PeerCoordinateView x:Name="PeerMapGraphic" Height="145" AutomationProperties.Name="Imported peer latitude and longitude plot"/>
+                        <TextBlock Text="Latitude: 90° north at top, 90° south at bottom. Longitude: 180° west to 180° east." FontSize="11"/>
+                    </StackPanel>
+                    <DataGrid x:Name="MapRows" AutomationProperties.Name="Matched imported peer coordinates"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Peer IP" Binding="{Binding Address}" Width="2*"/>
+                        <DataGridTextColumn Header="Latitude" Binding="{Binding Latitude}" Width="*"/>
+                        <DataGridTextColumn Header="Longitude" Binding="{Binding Longitude}" Width="*"/>
+                        <DataGridTextColumn Header="Observed rows" Binding="{Binding ObservedEndpoints}" Width="*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel></TabItem>
+                </TabControl></TabItem>
+            <TabItem Header="Storage"><TabControl x:Name="StorageViews" Padding="6"><TabItem Header="Drives"><DataGrid x:Name="DriveGrid" AutomationProperties.Name="Fixed drive storage"><DataGrid.Columns><DataGridTextColumn Header="Drive" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Capacity (bytes)" Binding="{Binding TotalBytes, StringFormat=N0}" Width="2*"/><DataGridTextColumn Header="Available (bytes)" Binding="{Binding FreeBytes, StringFormat=N0}" Width="2*"/></DataGrid.Columns></DataGrid></TabItem>
+                <TabItem Header="Folder review">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Large files and storage candidates" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Choose one local folder. Review up to 5,000 immediate entries, showing the largest 250 files. Equal file size is only a duplicate candidate, not proof. No contents read, subfolders scanned or files removed." Margin="0,6,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button x:Name="StorageInspect" Content="Choose folder" Click="InspectStorageFolder" Style="{StaticResource Primary}"/>
+                                <Button x:Name="StorageCancel" Content="Cancel" Click="CancelStorageFolder" IsEnabled="False"/>
+                                <Button Content="Clear" Click="ClearStorageReview"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="StorageAuditStatus" Text="No folder reviewed" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <DataGrid x:Name="StorageAuditGrid" AutomationProperties.Name="Selected folder file metadata"><DataGrid.Columns>
+                            <DataGridTextColumn Header="File name" Binding="{Binding Name}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                            <DataGridTextColumn Header="Bytes" Binding="{Binding Bytes, StringFormat=N0}" Width="*"/>
+                            <DataGridTextColumn Header="Modified (UTC)" Binding="{Binding ModifiedAt}" Width="2*"/>
+                            <DataGridTextColumn Header="Other same-size files" Binding="{Binding SameSizeCandidates}" Width="*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Compare files">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Compare file contents" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Select 2 to 16 local files (16 MiB each). Equal SHA-256 fingerprints indicate matching observed bytes, not independently reclaimable disk space. No deletion." Margin="0,6,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button x:Name="DuplicateStart" Content="Choose files" Click="InspectDuplicates" Style="{StaticResource Primary}"/>
+                                <Button x:Name="DuplicateCancel" Content="Cancel" Click="CancelDuplicates" IsEnabled="False"/>
+                                <Button Content="Clear" Click="ClearDuplicates"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="DuplicateStatus" Text="No files compared" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <DataGrid x:Name="DuplicateGrid" AutomationProperties.Name="Selected file fingerprint comparison"><DataGrid.Columns>
+                            <DataGridTextColumn Header="File" Binding="{Binding Name}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                            <DataGridTextColumn Header="Bytes" Binding="{Binding Bytes, TargetNullValue=Unknown}" Width="*"/>
+                            <DataGridTextColumn Header="Matching selected files" Binding="{Binding MatchingSelectedFiles}" Width="*"/>
+                            <DataGridTextColumn Header="SHA-256" Binding="{Binding Sha256, TargetNullValue=Unknown}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                            <DataGridTextColumn Header="Evidence" Binding="{Binding Status}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                </TabControl></TabItem>
+            <TabItem Header="Malware scan">
+                <DockPanel Margin="12">
+                    <ScrollViewer DockPanel.Dock="Top" MaxHeight="270" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="Malware review" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Local hash and advisory checks. Windows provider scanning is optional. No continuous protection." TextWrapping="Wrap" Margin="0,4,0,8"/>
+                        <WrapPanel>
+                            <Button x:Name="MalwareStart" Content="Scan files" Click="StartMalwareScan" Style="{StaticResource Primary}"/>
+                            <Button x:Name="MalwareFolder" Content="Scan folder" Click="StartMalwareFolder"/>
+                            <Button x:Name="MalwareCancel" Content="Cancel" Click="CancelMalwareScan" IsEnabled="False"/>
+                            <Button x:Name="MalwareClear" Content="Clear results" Click="ClearMalwareScan"/>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,4,0,4">
+                            <CheckBox x:Name="MalwareProvider" Content="Use Windows antimalware provider" Margin="0,0,12,0"/>
+                            <CheckBox x:Name="MalwareRecursive" Content="Include nested folders (bounded)"/>
+                        </WrapPanel>
+                        <Expander Header="Detection sources" Margin="0,4,0,4">
+                            <StackPanel Margin="0,4,0,0">
+                                <WrapPanel><Button x:Name="MalwarePackLoad" Content="Import signed hash pack" Click="LoadMalwarePack"/><Button x:Name="MalwarePackClear" Content="Clear pack" Click="ClearMalwarePack"/></WrapPanel>
+                                <TextBlock x:Name="MalwarePackStatus" Text="No signed pack loaded." TextWrapping="Wrap" Margin="0,4,0,4"/>
+                                <WrapPanel><Button x:Name="MalwareFeedStart" Content="Auto-refresh local signed pack" Click="StartLocalFeed"/><Button x:Name="MalwareFeedStop" Content="Stop refresh" Click="StopLocalFeed" IsEnabled="False"/></WrapPanel>
+                                <TextBox x:Name="MalwareFeedUrl" MaxLength="512" AutomationProperties.Name="Optional GitHub raw signed pack URL" Margin="0,4,0,4"/>
+                                <Button x:Name="MalwareOnlineStart" Content="Enable online signed pack refresh" Click="StartOnlineFeed" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="MalwareFeedStatus" Text="Off." TextWrapping="Wrap"/>
+                                <WrapPanel><Button x:Name="MalwareModelTrain" Content="Train experimental model from CSV" Click="TrainFileModel"/><Button x:Name="MalwareModelClear" Content="Clear model" Click="ClearFileModel"/></WrapPanel>
+                                <TextBlock x:Name="MalwareModelStatus" Text="No model loaded." TextWrapping="Wrap"/>
+                                <Button x:Name="MalwareModelEvaluate" Content="Evaluate separate labeled dataset" Click="EvaluateExternalFileModel" IsEnabled="False" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="MalwareExternalStatus" Text="No external evaluation performed." TextWrapping="Wrap"/>
+                                <TextBlock Text="Optional SHA-256 deny list (one per line, unauthenticated)" FontWeight="SemiBold"/>
+                                <TextBox x:Name="MalwareHashes" AcceptsReturn="True" MaxLength="16896" Height="48" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Optional SHA-256 deny list"/>
+                            </StackPanel>
+                        </Expander>
+                        <Expander Header="Watch selected folder (session only)" Margin="0,4,0,4">
+                            <StackPanel>
+                                <TextBlock Text="Review new direct-child file changes locally while open. No initial scan, provider calls or execution blocking." TextWrapping="Wrap"/>
+                                <WrapPanel><Button x:Name="MalwareWatchStart" Content="Start folder watch" Click="StartMalwareWatch"/><Button x:Name="MalwareWatchStop" Content="Stop watch" Click="StopMalwareWatch" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="MalwareWatchStatus" Text="Off." TextWrapping="Wrap" AutomationProperties.Name="Folder watch status"/>
+                            </StackPanel>
+                        </Expander>
+                        <Expander Header="Encrypted recovery and Windows protection" Margin="0,4,0,4">
+                            <StackPanel>
+                                <TextBlock Text="Encrypted recovery copy only; original remains. Restore requires original SHA-256 and creates a non-executable name. No hardened execution blocking." TextWrapping="Wrap"/>
+                                <PasswordBox x:Name="MalwareVaultPassword" MaxLength="128" AutomationProperties.Name="Vault passphrase (12 to 128 characters)" Margin="0,4,0,4"/>
+                                <WrapPanel><Button x:Name="MalwareVaultSave" Content="Encrypt selected detection copy" Click="SaveVaultCopy" IsEnabled="False"/><Button x:Name="MalwareVaultIsolate" Content="Encrypt copy and isolate original" Click="SaveVaultAndIsolate" IsEnabled="False"/><Button x:Name="MalwareVaultRestore" Content="Restore encrypted copy" Click="RestoreVaultCopy"/><Button Content="Open Windows Security" Click="OpenSystemProtection"/></WrapPanel>
+                                <TextBlock x:Name="MalwareVaultStatus" Text="No vault operation." TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Expander>
+                        <Expander Header="Manual isolation and restore" Margin="0,4,0,4">
+                            <StackPanel>
+                                <TextBlock Text="Renames a selected detection in place; not hardened quarantine. File remains accessible. Only user-profile files outside AppData." TextWrapping="Wrap"/>
+                                <Button x:Name="MalwareIsolate" Content="Isolate selected detection" Click="IsolateMalwareFile" IsEnabled="False" HorizontalAlignment="Left"/>
+                                <TextBox x:Name="MalwareRestoreHash" MaxLength="64" AutomationProperties.Name="Original SHA-256 for restoration" Margin="0,4,0,4"/>
+                                <Button x:Name="MalwareRestore" Content="Restore isolated file using original SHA-256" Click="RestoreMalwareFile" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Expander>
+                        <TextBlock x:Name="MalwareStatus" Text="No scan performed." TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="Malware scan progress"/>
+                    </StackPanel>
+                    </ScrollViewer>
+                    <DataGrid x:Name="MalwareGrid" AutomationProperties.Name="Malware scan evidence" IsReadOnly="True" AutoGenerateColumns="False" SelectionChanged="MalwareIsolationSelection">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="File" Binding="{Binding File}" Width="*"/>
+                            <DataGridTextColumn Header="Result" Binding="{Binding Status}" Width="*"/>
+                            <DataGridTextColumn Header="Detection evidence" Binding="{Binding Provider}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                            <DataGridTextColumn Header="SHA-256" Binding="{Binding Fingerprint}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="File review">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Verify a file fingerprint" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Choose one file on a local fixed drive (up to 64 MiB). Sentinel reads the selected file to calculate SHA-256; it does not execute, upload, change or delete the file." Margin="0,6,0,16"/>
+                        <Button x:Name="ReviewFileButton" Content="Choose and fingerprint file" Click="ReviewFile" HorizontalAlignment="Left" Style="{StaticResource Primary}"/>
+                        <TextBlock x:Name="ReviewFileName" Text="No file selected" FontWeight="SemiBold" Margin="0,16,0,4"/>
+                        <TextBlock x:Name="FileReviewStatus" Text="Not reviewed" Margin="0,0,0,10"/>
+                        <TextBlock Text="Observed SHA-256" FontWeight="SemiBold"/>
+                        <TextBox x:Name="ObservedHash" IsReadOnly="True" TextWrapping="Wrap" Padding="8" Margin="0,5,0,16" AutomationProperties.Name="Observed SHA-256 fingerprint"/>
+                        <TextBlock Text="Expected SHA-256 (from a source you trust)" FontWeight="SemiBold"/>
+                        <TextBox x:Name="ExpectedHash" MaxLength="128" TextWrapping="Wrap" Padding="8" Margin="0,5,0,12" AutomationProperties.Name="Expected SHA-256 fingerprint"/>
+                        <Button x:Name="CompareFileButton" Content="Compare fingerprints" Click="CompareFile" IsEnabled="False" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="HashComparison" Margin="0,12,0,8" FontWeight="SemiBold"/>
+                        <TextBlock Text="A matching fingerprint is not proof that the file is safe. Keep Windows security enabled." Foreground="#53666F"/>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Executable signature" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Check a selected EXE or DLL using Windows cached trust policy. Embedded signatures only; online revocation and catalog coverage are not verified." Margin="0,6,0,12"/>
+                                <Button x:Name="SignatureButton" Content="Choose and check signature" Click="ReviewSignature" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="SignatureFile" Text="No executable selected" Margin="0,12,0,4"/>
+                                <TextBlock x:Name="SignatureStatus" Text="Not checked" FontWeight="SemiBold" AutomationProperties.Name="Windows signature status"/>
+                                <TextBlock x:Name="SignatureDetail" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Recovery">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Verified backup and recovery" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Create a verified copy of one selected local file up to 64 MiB, or restore a backup into a new destination. Sentinel never replaces an existing file. This is not a full-system backup." Margin="0,6,0,16"/>
+                        <TextBlock Text="Expected SHA-256 (optional; for a known original or backup)" FontWeight="SemiBold"/>
+                        <TextBox x:Name="CopyExpectedHash" MaxLength="64" Padding="8" Margin="0,5,0,12" AutomationProperties.Name="Expected backup fingerprint"/>
+                        <Button x:Name="CopyButton" Content="Choose source and new destination" Click="CreateVerifiedCopy" Style="{StaticResource Primary}" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="CopyStatus" Text="No copy requested" FontWeight="SemiBold" Margin="0,16,0,5"/>
+                        <TextBlock x:Name="CopyHash" Margin="0,5,0,8"/>
+                        <TextBlock Text="A matching SHA-256 verifies bytes, not malware safety or all filesystem metadata. Use a separate trusted backup device for disaster recovery." Foreground="#53666F"/>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Multiple files" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Copy or restore up to 16 explicitly selected files (64 MiB each) to a new destination set. Stops on failure; no existing files are overwritten or automatically deleted." Margin="0,6,0,10"/>
+                                <WrapPanel><Button x:Name="BatchCopyButton" Content="Choose files and destination" Click="CreateBatchCopy" Style="{StaticResource Primary}"/><Button x:Name="BatchCancel" Content="Cancel between files" Click="CancelBatchCopy" IsEnabled="False"/></WrapPanel>
+                                <TextBlock x:Name="BatchStatus" Text="No batch requested" Margin="0,10,0,8"/>
+                                <DataGrid x:Name="BatchGrid" MaxHeight="250" MinHeight="80" AutomationProperties.Name="Batch copy verification results"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="File" Binding="{Binding Name}" ElementStyle="{StaticResource WrappedCell}" Width="2*"/>
+                                    <DataGridTextColumn Header="Verified" Binding="{Binding Verified}" Width="*"/>
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Backup integrity reference" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Save the last fully verified batch as a new JSON reference, or compare explicitly selected files against a previously saved reference before recovery. File names and hashes are included; keep the reference trusted and separate." Margin="0,6,0,10"/>
+                                <WrapPanel>
+                                    <Button x:Name="ManifestSave" Content="Save last verified batch" Click="SaveBackupManifest" IsEnabled="False"/>
+                                    <Button x:Name="ManifestVerify" Content="Verify files against reference" Click="VerifyBackupManifest"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ManifestStatus" Text="No reference reviewed" TextWrapping="Wrap" Margin="0,10,0,8" AutomationProperties.Name="Backup reference status"/>
+                                <DataGrid x:Name="ManifestGrid" MaxHeight="220" MinHeight="70" AutomationProperties.Name="Backup integrity comparison results"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="File" Binding="{Binding Name}" Width="2*"/>
+                                    <DataGridTextColumn Header="Match" Binding="{Binding Match}" Width="*"/>
+                                    <DataGridTextColumn Header="Evidence" Binding="{Binding Status}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                                </DataGrid.Columns></DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Messages">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="150"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,0,10">
+                        <TextBlock Text="Suspicious message review" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Paste text or import a selected plain text TXT / simple EML file. Do not include passwords, codes or private account details. No email access, link opening or network lookups. Optional historical spam model runs locally." Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <TextBox Grid.Row="1" x:Name="MessageText" TextChanged="MessageEdited" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="16384" VerticalScrollBarVisibility="Auto" Padding="10" AutomationProperties.Name="Message text for local review"/>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,8">
+                        <Button x:Name="MessageImportButton" Content="Import TXT / EML" Click="ImportMessage"/>
+                        <Button x:Name="MessageReviewButton" Content="Review text" Click="ReviewMessage" Style="{StaticResource Primary}"/>
+                        <Button x:Name="MessageClearButton" Content="Clear text and findings" Click="ClearMessage"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="3" Margin="0,0,0,8">
+                        <TextBlock x:Name="MessageStatus" Text="No message reviewed"/>
+                        <WrapPanel Margin="0,6,0,0"><Button x:Name="LocalModelReviewButton" Content="Run experimental local model" Click="ReviewLocalModel"/></WrapPanel>
+                        <TextBlock x:Name="LocalModelStatus" Text="Model not run. Historical English SMS research only." TextWrapping="Wrap" AutomationProperties.Name="Experimental local model result"/>
+                    </StackPanel>
+                    <DataGrid Grid.Row="4" x:Name="MessageFindings" AutomationProperties.Name="Local message evidence"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Indicator" Binding="{Binding Indicator}" Width="2*"/>
+                        <DataGridTextColumn Header="Evidence" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Evidence}" Width="2*"/>
+                        <DataGridTextColumn Header="Advice" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Advice}" Width="3*"/>
+                    </DataGrid.Columns></DataGrid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Folders">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="Folder observations" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Observe one selected local folder, not its subfolders. Choose event types. This does not block or prevent changes." Margin="0,6,0,10"/>
+                        <WrapPanel Margin="0,0,0,12">
+                            <CheckBox x:Name="FolderNames" Content="Names: creation, deletion, rename" IsChecked="True" Margin="0,0,14,6"/>
+                            <CheckBox x:Name="FolderWrites" Content="Modification events" IsChecked="True" Margin="0,0,0,6"/>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="FolderStart" Content="Choose and start" Click="StartFolderWatch" Style="{StaticResource Primary}"/>
+                            <Button x:Name="FolderStop" Content="Stop and clear" Click="StopFolderWatch" IsEnabled="False"/>
+                        </StackPanel>
+                        <TextBlock x:Name="FolderScope" Text="No active folder" Margin="0,8,0,4"/>
+                        <TextBlock x:Name="FolderStatus" Text="Monitoring stopped" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <DataGrid x:Name="FolderGrid" AutomationProperties.Name="Selected folder observation events"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding At}" Width="2*"/>
+                        <DataGridTextColumn Header="Event" Binding="{Binding Kind}" Width="*"/>
+                        <DataGridTextColumn Header="Child name" Binding="{Binding Name}" Width="3*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Canary">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Canary file monitoring" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Choose an existing non-sensitive test file up to 1 MiB. Sentinel checks its fingerprint every five seconds while open. It does not prevent changes or identify ransomware." Margin="0,6,0,16"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="CanaryStart" Content="Choose and start" Click="StartCanary" Style="{StaticResource Primary}"/>
+                            <Button x:Name="CanaryStop" Content="Stop monitoring" Click="StopCanary" IsEnabled="False"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource Card}" Margin="0,18,0,12">
+                            <StackPanel>
+                                <TextBlock x:Name="CanaryFile" Text="No active file" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="CanaryStatus" Text="Monitoring stopped" Margin="0,8,0,8" AutomationProperties.Name="Canary monitoring status"/>
+                                <TextBlock x:Name="CanaryAlert" Text="No session" FontWeight="SemiBold" AutomationProperties.Name="Canary change evidence"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="A change can be normal editing. Changes between checks may be missed. Keep Windows security and backups enabled." Foreground="#53666F"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Passports">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="8,8,8,12" Text="Process instances across consecutive snapshots. Endpoint counts are observations, not traffic volumes. Select a row for its session peaks."/>
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="8,10,8,0">
+                        <StackPanel>
+                            <WrapPanel>
+                                <Button x:Name="ProcessReviewButton" Content="Inspect selected executable" Click="InspectProcessExecutable" IsEnabled="False"/>
+                                <Button x:Name="ClearBehaviorButton" Content="Clear behavior history" Click="ClearBehavior" Margin="8,0,0,0"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="BehaviorDetails" Text="Select a process to review its consecutive observations." TextWrapping="Wrap" Margin="0,6,0,4" AutomationProperties.Name="Selected process behavior history"/>
+                            <TextBlock x:Name="ProcessReviewStatus" Text="Select a process, then explicitly inspect its executable." Margin="0,6,0,4" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ProcessReviewPath"/>
+                            <TextBlock x:Name="ProcessReviewHash"/>
+                            <TextBlock x:Name="ProcessReviewTrust"/>
+                            <TextBlock Text="Disk file evidence does not attest loaded memory or prove safety." Foreground="#53666F" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <DataGrid x:Name="PassportGrid" SelectionChanged="ProcessSelectionChanged" SelectionMode="Single" AutomationProperties.Name="Process instance evidence passports"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="*"/>
+                        <DataGridTextColumn Header="Started (UTC)" Binding="{Binding StartedAt, TargetNullValue=Unknown}" Width="2*"/>
+                        <DataGridTextColumn Header="TCP observed" Binding="{Binding ObservedTcpEndpoints, TargetNullValue=Unknown}" Width="*"/>
+                        <DataGridTextColumn Header="UDP binds" Binding="{Binding ObservedUdpEndpoints, TargetNullValue=Unknown}" Width="*"/>
+                        <DataGridTextColumn Header="Samples" Binding="{Binding SessionSamples, TargetNullValue=Unknown}" Width="*"/>
+                        <DataGridTextColumn Header="Evidence" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Evidence}" Width="3*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Timeline">
+                <TabControl x:Name="TimelineViews" Padding="6">
+                <TabItem Header="Events">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="8,8,8,12">
+                        <Button x:Name="TimelineClearButton" DockPanel.Dock="Right" Content="Clear timeline" Click="ClearTimeline"/>
+                        <StackPanel><TextBlock Text="Session snapshots and monitoring transitions" FontWeight="SemiBold"/><TextBlock x:Name="TimelineStatus" Text="No records yet"/></StackPanel>
+                    </DockPanel>
+                    <DataGrid x:Name="TimelineGrid" AutomationProperties.Name="Session snapshot evidence timeline"><DataGrid.Columns>
+                        <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding CapturedAt}" Width="2*"/>
+                        <DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/>
+                        <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="2*"/>
+                        <DataGridTextColumn Header="Subject" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="Detail" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Detail}" Width="3*"/>
+                    </DataGrid.Columns></DataGrid>
+                </DockPanel>
+                </TabItem>
+                <TabItem Header="Device history">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Device history" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Track aggregate snapshot counts over time. Save or import a local JSON file explicitly; no names, addresses or file contents are included. Imported history is not authenticated." Margin="0,6,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button x:Name="HistorySave" Content="Save new history file" Click="SaveHistory" Style="{StaticResource Primary}"/>
+                                <Button x:Name="HistoryLoad" Content="Import history" Click="LoadHistory"/>
+                                <Button x:Name="HistoryClear" Content="Clear in memory" Click="ClearHistory"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="HistoryStatus" Text="No snapshots yet"/>
+                            <TextBlock x:Name="HistoryAction" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <DataGrid x:Name="HistoryGrid" AutomationProperties.Name="Aggregate device history"><DataGrid.Columns>
+                            <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding At}" Width="2*"/>
+                            <DataGridTextColumn Header="Apps" Binding="{Binding Applications.Display}" Width="*"/>
+                            <DataGridTextColumn Header="Processes" Binding="{Binding Processes.Display}" Width="*"/>
+                            <DataGridTextColumn Header="TCP" Binding="{Binding Tcp.Display}" Width="*"/>
+                            <DataGridTextColumn Header="Drives" Binding="{Binding Drives.Display}" Width="*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Digital twin">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Compare device observations" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Compare the latest snapshot with one of the last 12 observations in this session. Detailed evidence stays in memory. Differences are observations, not causes or safety verdicts." Margin="0,6,0,8"/>
+                            <WrapPanel><ComboBox x:Name="TwinEarlier" DisplayMemberPath="Label" Width="290" SelectionChanged="TwinSelectionChanged" AutomationProperties.Name="Earlier device observation"/><Button Content="Clear retained snapshots" Click="ClearTwin" Margin="8,0,0,0"/></WrapPanel>
+                            <TextBlock x:Name="TwinStatus" Text="Capture at least two snapshots to compare." TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                                <local:DeviceTwinScene x:Name="TwinScene" Height="125" AutomationProperties.Name="Schematic 3D device layers"/>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <TextBlock Text="Interactive device layers" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Bottom to top: apps, processes, TCP, drives. Width is logarithmic count; gray means incomplete. Not physical hardware." FontSize="12"/>
+                                    <TextBlock x:Name="TwinVisualStatus" Text="No retained frame." FontSize="12" Margin="0,4,0,0"/>
+                                    <Slider Minimum="-180" Maximum="180" Value="25" ValueChanged="RotateTwin" AutomationProperties.Name="Rotate schematic device" Margin="0,5,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                        <DataGrid x:Name="TwinGrid" AutomationProperties.Name="Device observation differences"><DataGrid.Columns>
+                            <DataGridTextColumn Header="Area" Binding="{Binding Area}" Width="2*"/>
+                            <DataGridTextColumn Header="Earlier" Binding="{Binding Earlier}" Width="*"/>
+                            <DataGridTextColumn Header="Later / subject" Binding="{Binding Later}" Width="2*"/>
+                            <DataGridTextColumn Header="Evidence" Binding="{Binding Evidence}" ElementStyle="{StaticResource WrappedCell}" Width="4*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Incident context">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="Review monitoring incidents" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Selected-file changes and coverage warnings with nearby snapshot context. Timing alone cannot identify a responsible process. No automatic actions." TextWrapping="Wrap" Margin="0,6,0,8"/>
+                            <TextBlock x:Name="IncidentStatus" Text="No retained incident observations." TextWrapping="Wrap"/>
+                            <CheckBox x:Name="IncidentMotion" Content="Animate evidence review workflow" IsChecked="True" Click="SetIncidentMotion" Margin="0,6,0,0"/>
+                            <local:IncidentWorkflowView x:Name="IncidentFlow" Height="48" AutomationProperties.Name="Selected incident review workflow, not causal attribution"/>
+                            <UniformGrid Columns="3"><TextBlock Text="Observed trigger" TextAlignment="Center"/><TextBlock Text="Nearby evidence" TextAlignment="Center"/><TextBlock Text="Manual review" TextAlignment="Center"/></UniformGrid>
+                            <TextBlock x:Name="IncidentDetail" Text="Select an observation to see the evidence workflow." TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <DataGrid x:Name="IncidentGrid" SelectionChanged="IncidentSelection" AutomationProperties.Name="Incident observation context"><DataGrid.Columns>
+                            <DataGridTextColumn Header="Observed (UTC)" Binding="{Binding ObservedAt}" Width="2*"/>
+                            <DataGridTextColumn Header="Trigger" Binding="{Binding Trigger}" Width="2*"/>
+                            <DataGridTextColumn Header="Nearby evidence" Binding="{Binding Context}" ElementStyle="{StaticResource WrappedCell}" Width="3*"/>
+                            <DataGridTextColumn Header="Review guidance" Binding="{Binding Guidance}" ElementStyle="{StaticResource WrappedCell}" Width="4*"/>
+                        </DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                </TabItem>
+                </TabControl>
+            </TabItem>
+            <TabItem Header="Updates">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Application updates" FontSize="25" FontWeight="SemiBold"/>
+                        <TextBlock Text="Optional release checks contact the official GitHub API over HTTPS. Checks run immediately and every six hours while this window is open. No installation or telemetry upload is performed." Margin="0,6,0,16"/>
+                        <CheckBox x:Name="UpdateOptIn" Content="Check for updates automatically this session" IsChecked="False" Click="ToggleUpdateChecks" Margin="0,0,0,12"/>
+                        <TextBlock x:Name="UpdateStatus" Text="Automatic checks off. No update requests are made." FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <Button Content="Open official releases" Click="OpenReleasePage" HorizontalAlignment="Left"/>
+                        <TextBlock Text="Automatic installation is disabled until a trusted publisher signing identity and a verified update channel are provisioned. Never bypass Windows security warnings." Foreground="#53666F" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Changes"><DataGrid x:Name="ChangesGrid" AutomationProperties.Name="Observed differences since session baseline"><DataGrid.Columns><DataGridTextColumn Header="Area" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="*"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Details" ElementStyle="{StaticResource WrappedCell}" Binding="{Binding Detail}" Width="3*"/></DataGrid.Columns></DataGrid></TabItem>
+        </TabControl>
+        <TextBlock Grid.Row="3" Text="Local observations · Optional GitHub update check · No administrator access requested · No account access or traffic payloads" Foreground="#53666F" FontSize="12" Margin="0,12,0,0"/>
+    </Grid>
+    </Grid>
+</Window>

@@ -1,6 +1,6 @@
 # Sentinel PC
 
-**A local Windows device-intelligence workspace, evolving from Ransomware Canary Detector.**
+**Sentinel PC helps you see what runs on your Windows computer and what has changed. It grew out of Ransomware Canary Detector.**
 
 [![Checks](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml/badge.svg?branch=main-1)](https://github.com/Ganatra-Ruchir/ransomware-canary-detector/actions/workflows/sentinel.yml)
 
